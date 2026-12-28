@@ -27,6 +27,7 @@
     const ui = new NS.UI();
     const cleanup = new AbortController();
     const fields = new Map(); // element -> field
+    const site = settings.siteHost();
     const ignored = new Set();
     let prefs = settings.DEFAULTS;
     let active = null; // the text box used last
@@ -215,7 +216,7 @@
         },
         onImprove: () => {
           activate(field);
-          improve('improve');
+          improve(firstStyle());
         },
         onNearImprove: () => (prefs.prepare ? prepareSoon(0) : post({ type: 'warm-ai' })),
       });
@@ -230,7 +231,7 @@
       const listening = dictation?.field === field;
       const isActive = field === active && (listening || isFocused(field) || Boolean(ui.panel));
       const hasGrammar = field === active && checked && prefs.grammar;
-      ui.setPill(field.pill, { active: isActive, listening, count: hasGrammar ? issues.length : null });
+      ui.setPill(field.pill, { active: isActive, listening, count: hasGrammar ? issues.length : null, style: firstStyle() });
     }
 
     function placePill(field) {
@@ -552,6 +553,8 @@
 
     // ------------------------------------------------------------ improve
 
+    const firstStyle = () => settings.styleFor(prefs, site);
+
     /** What Improve works on: the selected text, or else all of it. */
     function improvable(field) {
       const text = ownText(field);
@@ -569,7 +572,7 @@
         const { source } = improvable(active);
         if (source === prepared) return;
         prepared = source;
-        post({ type: 'prepare', text: source });
+        post({ type: 'prepare', text: source, style: firstStyle() });
       }, delay);
     }
 
@@ -701,6 +704,9 @@
       prefs = await settings.load();
       if (cleanup.signal.aborted) return;
       scheduleCheck(0);
+      layoutSoon();
+      prepared = ''; // the button may do something else now
+      prepareSoon();
       // On a site the user picked for writing, start the AI before the first click.
       if (prefs.prepare && prefs.mode === 'list' && !document.hidden && [...fields.keys()].some(editors.wantsGrammar)) post({ type: 'warm-ai' });
     }
@@ -716,7 +722,7 @@
       layout();
       if (message.name === 'dictate') toggleDictation(field);
       else if (message.name === 'fix') fixAll();
-      else if (message.name === 'improve') improve('improve');
+      else if (message.name === 'improve') improve(firstStyle());
     };
     chrome.runtime.onMessage.addListener(onCommand);
 

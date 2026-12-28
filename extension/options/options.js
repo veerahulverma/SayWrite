@@ -80,6 +80,7 @@ $('site-form').addEventListener('submit', async (event) => {
   await save({ [siteKey()]: [...new Set([...prefs[siteKey()], host])].sort() });
   $('site-input').value = '';
   renderSites();
+  renderStyles();
 });
 
 // ------------------------------------------------------------------ voice
@@ -153,7 +154,58 @@ chrome.storage.onChanged.addListener((changes, area) => {
 
 // ---------------------------------------------------------------- improve
 
-for (const id of ['engine', 'dialect']) {
+const styleOptions = () => Object.entries(settings.STYLES).map(([id, label]) => new Option(label, id));
+
+function renderStyles() {
+  $('known-sites').replaceChildren(...prefs.sites.filter((host) => !prefs.siteStyles[host]).map((host) => new Option(host)));
+  $('style-list').replaceChildren(
+    ...Object.entries(prefs.siteStyles).map(([host, style]) => {
+      const name = Object.assign(document.createElement('span'), { textContent: host });
+      if (!settings.isEnabled(prefs, host)) {
+        name.append(Object.assign(document.createElement('span'), { className: 'muted', textContent: ' (SayWrite is off there)' }));
+      }
+      const select = Object.assign(document.createElement('select'), { className: 'small' });
+      select.append(...styleOptions());
+      select.value = style;
+      select.setAttribute('aria-label', `What Improve does on ${host}`);
+      select.addEventListener('change', () => save(settings.withStyle(prefs, host, select.value)));
+      const remove = Object.assign(document.createElement('button'), { type: 'button', textContent: '✕', title: 'Remove' });
+      remove.setAttribute('aria-label', `Remove ${host}`);
+      remove.addEventListener('click', async () => {
+        await save(settings.withStyle(prefs, host, ''));
+        renderStyles();
+      });
+      const li = document.createElement('li');
+      li.append(name, select, remove);
+      return li;
+    }),
+  );
+}
+for (const id of ['style', 'style-choice']) $(id).append(...styleOptions());
+$('style-form').addEventListener('submit', async (event) => {
+  event.preventDefault();
+  const host = settings.normalizeHost($('style-site').value);
+  $('style-error').hidden = Boolean(host);
+  if (!host) {
+    $('style-error').textContent = 'Enter a site address, such as example.com.';
+    return;
+  }
+  await save(settings.withStyle(prefs, host, $('style-choice').value));
+  $('style-site').value = '';
+  renderStyles();
+});
+renderStyles();
+// The popup can change these while this page is open.
+chrome.storage.onChanged.addListener((changes, area) => {
+  if (area !== 'sync') return;
+  const news = Object.entries(changes).filter(([key, { newValue }]) => JSON.stringify(newValue) !== JSON.stringify(prefs[key]));
+  if (!news.length) return;
+  for (const [key, { newValue }] of news) prefs[key] = newValue ?? settings.DEFAULTS[key];
+  renderSites();
+  renderStyles();
+});
+
+for (const id of ['engine', 'dialect', 'style']) {
   $(id).value = prefs[id];
   $(id).addEventListener('change', () => save({ [id]: $(id).value }));
 }

@@ -446,6 +446,52 @@ suite('improve', (t) => {
     assert.equal((await prompts(hidden)).filter((prompt) => /to you/.test(prompt) && /clear, natural/.test(prompt)).length, 1);
   });
 
+  test('the button does what the user chose, for each site', async () => {
+    const pressed = () => t.ui.text('.panel .btn[aria-pressed="true"]');
+    const hidden = await fakeAI({ loaded: true });
+    await t.app.set({ engine: 'auto', style: 'grammar' });
+    await t.type('#message', 'this are my message');
+    // It is also what gets prepared while typing.
+    await until(async () => /^Fix only spelling/.test((await prompts(hidden))[0]), 'the usual choice');
+    await t.ui.click(`${TOOLBAR} .improve`);
+    await result('A much better text.');
+    assert.equal(await pressed(), 'Fix grammar');
+    await t.page.keyboard.press('Escape');
+
+    // One site differs: chosen on the settings page, used at once in the open tab.
+    const options = await t.app.browser.newPage();
+    await options.goto(`chrome-extension://${t.app.id}/options/options.html`);
+    assert.equal(await options.$eval('#style', (el) => el.value), 'grammar');
+    await options.type('#style-site', 'http://localhost/form');
+    await options.select('#style-choice', 'formal');
+    await options.click('#style-form button');
+    await until(async () => /^localhost/.test(await options.$eval('#style-list', (el) => el.innerText).catch(() => '')), 'the new row');
+    await options.close();
+    await t.page.bringToFront();
+    await t.type('#title', 'this are my title');
+    await until(() => t.ui.find(`${TOOLBAR} .improve[title="Improve this text: Formal"]`), 'the new label');
+    await t.ui.click(`${TOOLBAR} .improve`);
+    await result('A much better text.');
+    assert.equal(await pressed(), 'Formal');
+    await t.page.keyboard.press('Escape');
+
+    // The popup shows it and can go back to the usual choice.
+    const popup = await t.app.browser.newPage();
+    await popup.evaluateOnNewDocument(() => {
+      chrome.tabs.query = async () => [{ id: 1, url: 'http://localhost/form' }];
+    });
+    await popup.goto(`chrome-extension://${t.app.id}/popup/popup.html`);
+    await until(async () => (await popup.$eval('#style', (el) => el.value)) === 'formal', 'the choice in the popup');
+    assert.equal(await popup.$eval('#style', (el) => el.options[0].text), 'Usual: Fix grammar');
+    await popup.select('#style', '');
+    await until(async () => {
+      const { siteStyles } = await t.app.worker.evaluate(() => chrome.storage.sync.get('siteStyles'));
+      return Object.keys(siteStyles).length === 0;
+    }, 'the site to follow the usual choice again');
+    await popup.close();
+    await t.app.set({ style: 'improve' });
+  });
+
   test('works ahead only on this computer, and only when that is on', async () => {
     const hidden = await fakeAI({ loaded: true });
     await hidden.evaluate(() => {

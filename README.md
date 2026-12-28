@@ -26,6 +26,9 @@ Chrome 138 or newer. There is nothing to build.
 | See and fix issues | The number | `Alt+Shift+G` fixes all |
 | Improve the text, or only the part you selected | Wand | `Alt+Shift+E` |
 
+The wand can do something else first: **Fix grammar**, **Shorter**, **Formal** or **Friendly**. Choose it in settings,
+and choose differently for single websites there or in the popup. The other choices stay one click away.
+
 In English you can say "comma", "full stop", "question mark", "exclamation mark", "colon", "semicolon",
 "new line", "new paragraph", "scratch that" (removes the last phrase) and "stop dictation".
 

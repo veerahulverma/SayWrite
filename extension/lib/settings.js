@@ -15,8 +15,14 @@
     grammar: true,
     dialect: 'auto',
     engine: 'auto', // auto | chrome | gemini | basic
+    style: 'improve', // what the Improve button does first
+    siteStyles: {}, // the same for one site: { 'example.com': 'formal' }
     prepare: true, // let Chrome's own AI work ahead while the user types
     geminiModel: 'gemini-3.5-flash-lite',
+  };
+
+  const STYLES = {
+    improve: 'Improve', grammar: 'Fix grammar', shorter: 'Shorter', formal: 'Formal', friendly: 'Friendly',
   };
 
   const FULL_TAGS = { en: 'en-US', hi: 'hi-IN', es: 'es-ES', fr: 'fr-FR', de: 'de-DE', pt: 'pt-BR' };
@@ -54,6 +60,33 @@
     return { [key]: add ? [...rest, host].sort() : rest };
   }
 
+  /** The site in the address bar. Frames follow it, whatever their own address is. */
+  function siteHost() {
+    const parents = location.ancestorOrigins;
+    try {
+      return new URL(parents.length ? parents[parents.length - 1] : location.origin).hostname;
+    } catch {
+      return '';
+    }
+  }
+
+  /** What Improve does on a site. "mail.google.com" goes before "google.com". */
+  function styleFor(settings, hostname) {
+    const host = normalizeHost(hostname);
+    const entry = Object.keys(settings.siteStyles)
+      .filter((site) => covers(site, host) && Object.hasOwn(STYLES, settings.siteStyles[site]))
+      .sort((a, b) => b.length - a.length)[0];
+    const style = entry ? settings.siteStyles[entry] : settings.style;
+    return Object.hasOwn(STYLES, style) ? style : DEFAULTS.style;
+  }
+
+  /** The change to save so that `hostname` gets its own style, or none. */
+  function withStyle(settings, hostname, style) {
+    const { [normalizeHost(hostname)]: _, ...rest } = settings.siteStyles;
+    const all = style ? { ...rest, [normalizeHost(hostname)]: style } : rest;
+    return { siteStyles: Object.fromEntries(Object.entries(all).sort(([a], [b]) => (a < b ? -1 : 1))) };
+  }
+
   function speechLang(settings, browserLang = globalThis.navigator?.language) {
     const lang = settings.lang || browserLang || 'en-US';
     return FULL_TAGS[lang] ?? lang;
@@ -69,5 +102,7 @@
   const load = () => chrome.storage.sync.get(DEFAULTS);
   const save = (change) => chrome.storage.sync.set(change);
 
-  NS.settings = { DEFAULTS, normalizeHost, isEnabled, withSite, speechLang, dialect, load, save };
+  NS.settings = {
+    DEFAULTS, STYLES, normalizeHost, siteHost, isEnabled, withSite, styleFor, withStyle, speechLang, dialect, load, save,
+  };
 })();

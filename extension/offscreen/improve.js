@@ -1,6 +1,7 @@
 // Picks an engine for the Improve button and streams its answer. Chrome's AI
 // runs on this computer, so its answers are prepared while the user types.
 import '../lib/changes.js';
+import '../lib/settings.js';
 import { chromeModel, chromeRewrite, chromeStatus, clean, geminiRewrite } from '../lib/ai.js';
 import { checkNow } from './grammar.js';
 
@@ -8,8 +9,8 @@ const IDLE_MS = 30 * 60 * 1000;
 const KEEP = 16; // finished rewrites to remember
 const MIN_WORDS = 3;
 const MAX_PREPARED = 2000; // longer texts are only rewritten when asked
-const STYLES = ['improve', 'shorter', 'formal', 'friendly', 'grammar'];
 const { fixAll, isSafe } = globalThis.SayWrite.changes;
+const STYLES = Object.keys(globalThis.SayWrite.settings.STYLES);
 
 let config = { engine: 'auto', geminiKey: '', geminiModel: '', prepare: true };
 let model = null; // promise of a loaded Chrome AI model

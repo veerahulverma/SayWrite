@@ -64,10 +64,10 @@ chrome.runtime.onConnect.addListener((port) => {
       await ready();
       await improve.warmUp();
     },
-    async prepare({ text }) {
+    async prepare({ text, style }) {
       preparing = true;
       await ready();
-      if (open) await improve.prepare(text);
+      if (open) await improve.prepare(text, [style]);
     },
   };
 

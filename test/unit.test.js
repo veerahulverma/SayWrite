@@ -31,6 +31,20 @@ test('a site covers its subdomains and nothing else', () => {
   assert.equal(settings.isEnabled(all, 'my.bank.com'), false);
 });
 
+test('each site can have its own Improve style', () => {
+  const prefs = { style: 'grammar', siteStyles: { 'google.com': 'formal', 'mail.google.com': 'friendly', 'old.com': 'poem' } };
+  assert.equal(settings.styleFor(prefs, 'example.com'), 'grammar');
+  assert.equal(settings.styleFor(prefs, 'www.google.com'), 'formal');
+  assert.equal(settings.styleFor(prefs, 'docs.google.com'), 'formal');
+  assert.equal(settings.styleFor(prefs, 'mail.google.com'), 'friendly');
+  assert.equal(settings.styleFor(prefs, 'notgoogle.com'), 'grammar');
+  assert.equal(settings.styleFor(prefs, 'old.com'), 'grammar');
+  assert.equal(settings.styleFor({ style: 'poem', siteStyles: {} }, 'a.com'), 'improve');
+  const added = settings.withStyle({ siteStyles: { 'b.com': 'formal' } }, 'https://www.A.com/x', 'shorter');
+  assert.deepEqual(added, { siteStyles: { 'a.com': 'shorter', 'b.com': 'formal' } });
+  assert.deepEqual(settings.withStyle(added, 'a.com', ''), { siteStyles: { 'b.com': 'formal' } });
+});
+
 test('turning a site on and off changes the right list', () => {
   const list = { mode: 'list', sites: ['a.com'], blocked: [] };
   assert.deepEqual(settings.withSite(list, 'www.b.com', true), { sites: ['a.com', 'b.com'] });

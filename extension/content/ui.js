@@ -107,9 +107,7 @@
     return svg;
   }
 
-  const STYLES = [
-    ['improve', 'Improve'], ['grammar', 'Fix grammar'], ['shorter', 'Shorter'], ['formal', 'Formal'], ['friendly', 'Friendly'],
-  ];
+  const { STYLES } = NS.settings;
   const ENGINES = {
     chrome: 'Written by Chrome’s built-in AI, on this computer',
     gemini: 'Written by Gemini',
@@ -209,12 +207,15 @@
       return pill;
     }
 
-    setPill(pill, { active, listening, count }) {
-      const key = `${active}|${listening}|${count}`;
+    setPill(pill, { active, listening, count, style }) {
+      const key = `${active}|${listening}|${count}|${style}`;
       if (pill.dataset.key === key) return;
       pill.dataset.key = key;
       pill.toggleAttribute('data-active', active);
       pill.toggleAttribute('data-listening', listening);
+      const improve = pill.querySelector('.improve');
+      improve.title = style === 'improve' ? 'Improve this text' : `Improve this text: ${STYLES[style]}`;
+      improve.setAttribute('aria-label', improve.title);
       const mic = pill.querySelector('.mic');
       mic.replaceChildren(icon(listening ? 'stop' : 'mic'));
       mic.title = listening ? 'Stop voice typing' : 'Voice typing';
@@ -343,7 +344,7 @@
 
     showImprove(anchor, { onStyle, onReplace, onCopy, onSettings, onClose }) {
       const body = this.openPanel('improve', 'Improve', anchor, true, onClose);
-      const styles = STYLES.map(([id, label]) =>
+      const styles = Object.entries(STYLES).map(([id, label]) =>
         h('button', { class: 'btn', type: 'button', 'data-style': id, 'aria-pressed': 'false', onclick: () => onStyle(id) }, label),
       );
       const parts = {

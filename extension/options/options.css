@@ -15,6 +15,15 @@ section { background: var(--card); border: 1px solid var(--line); border-radius:
 .option .muted, .gemini .muted { font-size: 13px; }
 .gemini { display: grid; gap: 12px; border-top: 1px solid var(--line); padding-top: 14px; }
 .plain { list-style: none; margin: 0; padding: 0; }
+#style-form { justify-items: stretch; }
+#style-form input { max-width: none; }
+#style-form select { width: auto; }
+.site-styles { list-style: none; margin: 0; padding: 0; display: grid; gap: 6px; }
+.site-styles:empty { display: none; }
+.site-styles li { display: flex; align-items: center; gap: 8px; background: var(--soft); border-radius: 7px; padding: 5px 5px 5px 12px; }
+.site-styles li > span { flex: 1; min-width: 0; overflow-wrap: anywhere; }
+.site-styles button { border: 0; background: none; min-height: 30px; padding: 0 10px; color: var(--muted); }
+.site-styles button:hover { color: var(--bad); }
 .chips { list-style: none; margin: 0; padding: 0; display: flex; flex-wrap: wrap; gap: 6px; }
 .chips:empty { display: none; }
 .chips li { display: flex; align-items: center; background: var(--soft); border-radius: 7px; padding-left: 10px; max-width: 100%; overflow-wrap: anywhere; }

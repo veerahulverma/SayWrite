@@ -75,6 +75,18 @@
 
     <section aria-labelledby="h-improve">
       <h2 id="h-improve">Improve</h2>
+      <label class="field">When I click Improve <select id="style"></select></label>
+      <form class="field" id="style-form">
+        <label for="style-site">Something else on one website</label>
+        <div class="row">
+          <input type="text" id="style-site" list="known-sites" placeholder="example.com" autocomplete="off" spellcheck="false">
+          <select id="style-choice" aria-label="What Improve does there"></select>
+          <button>Add</button>
+        </div>
+        <datalist id="known-sites"></datalist>
+        <p class="bad" id="style-error" role="alert" hidden></p>
+      </form>
+      <ul class="site-styles" id="style-list"></ul>
       <label class="field">Write with
         <select id="engine">
           <option value="auto">Best available</option>

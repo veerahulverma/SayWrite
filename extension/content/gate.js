@@ -4,17 +4,7 @@
   const NS = globalThis.SayWrite;
   if (NS.gate) return NS.gate.check();
 
-  // Frames follow the site shown in the address bar, not their own address.
-  function siteHost() {
-    const parents = location.ancestorOrigins;
-    try {
-      return new URL(parents.length ? parents[parents.length - 1] : location.origin).hostname;
-    } catch {
-      return '';
-    }
-  }
-
-  const host = siteHost();
+  const host = NS.settings.siteHost();
   let on = false;
 
   async function check() {

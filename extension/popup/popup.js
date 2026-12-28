@@ -17,6 +17,13 @@ function render() {
   $('site').checked = on;
   $('site').disabled = blocked;
   $('grammar').checked = prefs.grammar;
+  $('style-field').hidden = !on;
+  const usual = settings.styleFor({ ...prefs, ...settings.withStyle(prefs, host, '') }, host);
+  $('style').replaceChildren(
+    new Option(`Usual: ${settings.STYLES[usual]}`, ''),
+    ...Object.entries(settings.STYLES).map(([id, label]) => new Option(label, id)),
+  );
+  $('style').value = prefs.siteStyles[host] ?? '';
 }
 
 async function save(change) {
@@ -35,6 +42,7 @@ $('site').addEventListener('change', async (event) => {
       .catch((error) => ($('state').textContent = `Could not start here: ${error.message}`));
   }
 });
+$('style').addEventListener('change', (event) => save(settings.withStyle(prefs, host, event.target.value)));
 $('grammar').addEventListener('change', (event) => save({ grammar: event.target.checked }));
 $('lang').addEventListener('change', (event) => save({ lang: event.target.value }));
 for (const id of ['settings', 'allow']) {
