@@ -4,7 +4,7 @@ A free, open-source Chrome extension that works in the text boxes on the sites y
 
 - **Voice typing.** Every text box gets a mic button. Click it and speak.
 - **Spelling and grammar.** Mistakes are underlined as you type. Click one to fix it, or fix all at once.
-- **Improve.** One click rewrites your text. You see the new version first and decide whether to use it.
+- **Improve.** One click rewrites your text. See the new version first, or have it replace your text at once.
 
 No account, no subscription, no ads, no analytics. See the [privacy policy](PRIVACY.md).
 
@@ -26,8 +26,9 @@ Chrome 138 or newer. There is nothing to build.
 | See and fix issues | The number | `Alt+Shift+G` fixes all |
 | Improve the text, or only the part you selected | Wand | `Alt+Shift+E` |
 
-The wand can do something else first: **Fix grammar**, **Shorter**, **Formal** or **Friendly**. Choose it in settings,
-and choose differently for single websites there or in the popup. The other choices stay one click away.
+At first the wand shows you the choices and the new text. To skip that, choose **Improve**, **Fix grammar**,
+**Shorter**, **Formal** or **Friendly** in settings, for all websites or for single ones (also in the popup). Then one
+click replaces your text, with a short **Undo**. Nothing is replaced if you go on typing in the meantime.
 
 In English you can say "comma", "full stop", "question mark", "exclamation mark", "colon", "semicolon",
 "new line", "new paragraph", "scratch that" (removes the last phrase) and "stop dictation".

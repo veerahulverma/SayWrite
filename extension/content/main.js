@@ -6,6 +6,11 @@
   const CHECK_DELAY = 300; // after the last key press
   const PREPARE_DELAY = 500; // after the last key press
   const TYPING_MS = 1000; // do not mark a word that is still being typed
+  const LATE_MS = 3000; // after this, the user may be busy with something else
+  const FORMATTED = 'a, b, strong, i, em, u, s, code, mark, sub, sup, font, img, span[style], [contenteditable="false"]';
+  const DONE = {
+    improve: 'Improved.', grammar: 'Grammar fixed.', shorter: 'Made shorter.', formal: 'Made formal.', friendly: 'Made friendly.',
+  };
   const POLL_MS = 400;
   const MAX_CHECK = 30_000;
   const MAX_PILLS = 80;
@@ -47,6 +52,7 @@
     let typing = Promise.resolve();
     let bubbleTimer = 0;
     let job = null; // the open Improve request
+    let afterSpeech = null; // what to do when the last spoken words are typed
     let prepareTimer = 0;
     let prepared = ''; // the text sent ahead, or one that needs no improving
     let marked = []; // issues with their rectangles on screen
@@ -216,7 +222,7 @@
         },
         onImprove: () => {
           activate(field);
-          improve(firstStyle());
+          pressImprove();
         },
         onNearImprove: () => (prefs.prepare ? prepareSoon(0) : post({ type: 'warm-ai' })),
       });
@@ -231,7 +237,7 @@
       const listening = dictation?.field === field;
       const isActive = field === active && (listening || isFocused(field) || Boolean(ui.panel));
       const hasGrammar = field === active && checked && prefs.grammar;
-      ui.setPill(field.pill, { active: isActive, listening, count: hasGrammar ? issues.length : null, style: firstStyle() });
+      ui.setPill(field.pill, { active: isActive, listening, count: hasGrammar ? issues.length : null, choice: choice(), working: Boolean(job?.direct && job.field === field) });
     }
 
     function placePill(field) {
@@ -286,7 +292,13 @@
       if (!field) return;
       if (field !== active) activate(field);
       typedAt = performance.now();
-      if (!fixing) morePasses = 0; // the user went on typing
+      if (!fixing) {
+        morePasses = 0; // the user went on typing
+        if (job?.direct) {
+          cancelImprove();
+          say('Not replaced, because you went on typing.', { quiet: true, forMs: 4000 });
+        }
+      }
       noticeText();
       if (ui.panel?.kind === 'issue' || ui.panel?.kind === 'issues') closePanel();
       scheduleCheck();
@@ -490,11 +502,13 @@
       if (event === 'final') return typeSpoken(text);
       if (event === 'end') {
         endDictation();
+        afterSpeech?.();
         if (reason === 'silence') say('Voice typing stopped because it was quiet.', { quiet: true, forMs: 5000 });
         return;
       }
       if (event === 'error') {
         endDictation();
+        afterSpeech = null;
         return explain(error);
       }
       if (!dictation) return;
@@ -553,7 +567,23 @@
 
     // ------------------------------------------------------------ improve
 
-    const firstStyle = () => settings.styleFor(prefs, site);
+    const choice = () => settings.styleFor(prefs, site);
+    const firstStyle = () => (choice() === 'ask' ? 'improve' : choice());
+
+    function pressImprove() {
+      if (choice() === 'ask') return improve(firstStyle());
+      if (!dictation) return improveInPlace(firstStyle());
+      // Let the last spoken words arrive first.
+      const field = active;
+      const next = () => {
+        if (afterSpeech !== next) return;
+        afterSpeech = null;
+        typing.then(() => field === active && improveInPlace(firstStyle()));
+      };
+      afterSpeech = next;
+      setTimeout(next, 2000);
+      stopDictation();
+    }
 
     /** What Improve works on: the selected text, or else all of it. */
     function improvable(field) {
@@ -574,6 +604,77 @@
         prepared = source;
         post({ type: 'prepare', text: source, style: firstStyle() });
       }, delay);
+    }
+
+    /**
+     * Puts `next` where `old` is, and returns what is there then: some boxes
+     * change it, for example to keep it on one line. Null = `old` is gone.
+     */
+    async function swap(field, from, old, next) {
+      const now = field.editor.text;
+      const at = now.startsWith(old, from) ? from : now.indexOf(old);
+      if (at < 0 || !field.el.isConnected) return null;
+      const formatted = field.el.isContentEditable && field.el.querySelector(FORMATTED);
+      const parts = formatted ? changes.pieces(old, next) : [{ start: 0, end: old.length, text: next }];
+      fixing = true;
+      try {
+        for (const { start, end, text } of parts.reverse()) await field.editor.replace(at + start, at + end, text);
+      } finally {
+        fixing = false;
+      }
+      if (field === active && noticeText()) scheduleCheck(0);
+      const { text } = field.editor;
+      return text.slice(at, text.length - (now.length - at - old.length));
+    }
+
+    /** Replaces the text without showing it first. The user chose this in settings. */
+    function improveInPlace(style) {
+      const field = active;
+      if (!field || (job?.direct && job.field === field)) return;
+      const { from, source } = improvable(field);
+      if (!source.trim()) return say('Write something first, then improve it.', { quiet: true, forMs: 4000 });
+      closePanel();
+      ui.hideBubble();
+      clearTimeout(prepareTimer);
+      job = {
+        id: crypto.randomUUID(), direct: true, field, from, source, style,
+        now: source, all: field.editor.text, startedAt: performance.now(), steps: Promise.resolve(),
+      };
+      post({ type: 'improve', id: job.id, text: source, style, direct: true });
+      layoutSoon();
+    }
+
+    async function putInPlace(mine, { text, engine, done, warning }) {
+      if (job !== mine) return;
+      const { field, from, source, style } = mine;
+      const late = performance.now() - mine.startedAt > LATE_MS;
+      const cursor = editors.focused(field.el);
+      if (field.editor.text !== mine.all || (late && cursor !== field.el && !field.el.contains(cursor))) {
+        // Sent, cleared or changed by the page, or the user is somewhere else.
+        cancelImprove();
+        return layoutSoon();
+      }
+      if (text !== mine.now) mine.now = (await swap(field, from, mine.now, text)) ?? mine.now;
+      if (job !== mine) return;
+      mine.all = field.editor.text;
+      if (!done) return say('Quick fix done. The AI is starting and will do the rest.', { quiet: true });
+
+      job = null;
+      clearTimeout(prepareTimer);
+      if (field === active) prepared = improvable(field).source; // no need to improve it again
+      layoutSoon();
+      if (mine.now === source && !warning) return say('Nothing to change.', { quiet: true, forMs: 3000 });
+      const basicOnly = engine === 'basic' && prefs.engine !== 'basic' ? 'Basic fixes only, because no AI is set up.' : '';
+      say(warning || basicOnly || DONE[style], {
+        quiet: !warning,
+        forMs: 6000,
+        action: mine.now === source ? '' : 'Undo',
+        onAction: async () => {
+          ui.hideBubble();
+          await swap(field, from, mine.now, source);
+          clearTimeout(prepareTimer);
+        },
+      });
     }
 
     function improve(style) {
@@ -605,33 +706,40 @@
     function receiveImprove({ id, text = '', draft, engine = '', done, error, warning, waiting }) {
       if (id !== job?.id) return;
       if (error) return failImprove(error);
+      if (job.direct) {
+        const mine = job;
+        if (done || waiting) mine.steps = mine.steps.then(() => putInPlace(mine, { text, engine, done, warning })).catch(console.error);
+        return;
+      }
       if (draft || waiting) job.draft = draft || text;
       Object.assign(job, { text, engine, done: Boolean(done) });
       ui.updateImprove({ style: job.style, text: text.trim(), draft: job.draft, engine, busy: !done && !waiting, waiting, warning });
     }
 
     function failImprove(error) {
+      if (job.direct) {
+        job = null;
+        layoutSoon();
+        return say(error, { forMs: 6000 });
+      }
       job.done = true;
       ui.updateImprove({ style: job.style, busy: false, error });
     }
 
     function cancelImprove() {
       if (job) post({ type: 'cancel', id: job.id });
+      if (job?.direct) ui.hideBubble();
       job = null;
       prepared = '';
     }
 
     async function replaceWithImproved() {
       const { field, from, source, text, style, engine } = job;
-      const now = field.editor.text;
-      // Find the original again: the text may have moved since.
-      const at = now.startsWith(source, from) ? from : now.indexOf(source);
-      if (at < 0 || !field.el.isConnected) {
+      if (!field.el.isConnected || !field.editor.text.includes(source)) {
         return ui.updateImprove({ style, text: text.trim(), engine, busy: false, warning: 'The text has changed since. Copy this version, or improve again.' });
       }
       closePanel();
-      await field.editor.replace(at, at + source.length, text);
-      if (noticeText()) scheduleCheck(0);
+      await swap(field, from, source, text);
       clearTimeout(prepareTimer);
       if (field === active) prepared = improvable(field).source; // it was improved just now
     }
@@ -672,11 +780,15 @@
       if (!dictation) ui.hideBubble();
     }, { capture: true });
     on(window, 'keydown', (event) => {
-      if (event.key !== 'Escape' || !event.isTrusted || (!ui.panel && !dictation)) return;
+      if (event.key !== 'Escape' || !event.isTrusted || (!ui.panel && !dictation && !job?.direct)) return;
       event.preventDefault();
       event.stopImmediatePropagation();
       if (ui.panel) closePanel();
-      else stopDictation();
+      else if (job?.direct) {
+        cancelImprove();
+        ui.hideBubble();
+        layoutSoon();
+      } else stopDictation();
     }, { capture: true });
     on(window, 'scroll', layoutSoon, { capture: true, passive: true });
     on(window, 'resize', layoutSoon, { passive: true });
@@ -722,7 +834,7 @@
       layout();
       if (message.name === 'dictate') toggleDictation(field);
       else if (message.name === 'fix') fixAll();
-      else if (message.name === 'improve') improve(firstStyle());
+      else if (message.name === 'improve') pressImprove();
     };
     chrome.runtime.onMessage.addListener(onCommand);
 

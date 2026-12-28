@@ -446,17 +446,25 @@ suite('improve', (t) => {
     assert.equal((await prompts(hidden)).filter((prompt) => /to you/.test(prompt) && /clear, natural/.test(prompt)).length, 1);
   });
 
-  test('the button does what the user chose, for each site', async () => {
-    const pressed = () => t.ui.text('.panel .btn[aria-pressed="true"]');
+  const working = (id, text) => until(async () => (await t.value(id)) === text, text);
+  const bubble = (pattern) => until(async () => pattern.test((await t.ui.text('.bubble')) ?? ''), `the message ${pattern}`);
+
+  test('with a choice made, one click replaces the text and shows no panel', async () => {
     const hidden = await fakeAI({ loaded: true });
     await t.app.set({ engine: 'auto', style: 'grammar' });
     await t.type('#message', 'this are my message');
-    // It is also what gets prepared while typing.
-    await until(async () => /^Fix only spelling/.test((await prompts(hidden))[0]), 'the usual choice');
+    await until(async () => /^Fix only spelling/.test((await prompts(hidden))[0]), 'the chosen version to be prepared');
+    await sleep(100);
     await t.ui.click(`${TOOLBAR} .improve`);
-    await result('A much better text.');
-    assert.equal(await pressed(), 'Fix grammar');
-    await t.page.keyboard.press('Escape');
+    const clicked = Date.now();
+    await working('#message', 'A much better text.');
+    assert.ok(Date.now() - clicked < 400, `it took ${Date.now() - clicked} ms`);
+    assert.equal(await t.ui.count('.panel'), 0);
+    await bubble(/Grammar fixed/);
+    assert.equal((await prompts(hidden)).length, 1, 'no other version is written');
+    await t.ui.clickText('.bubble .btn', 'Undo');
+    await working('#message', 'this are my message');
+    assert.equal(await t.ui.count('.bubble'), 0);
 
     // One site differs: chosen on the settings page, used at once in the open tab.
     const options = await t.app.browser.newPage();
@@ -471,9 +479,9 @@ suite('improve', (t) => {
     await t.type('#title', 'this are my title');
     await until(() => t.ui.find(`${TOOLBAR} .improve[title="Improve this text: Formal"]`), 'the new label');
     await t.ui.click(`${TOOLBAR} .improve`);
-    await result('A much better text.');
-    assert.equal(await pressed(), 'Formal');
-    await t.page.keyboard.press('Escape');
+    await working('#title', 'A much better text.');
+    await bubble(/Made formal/);
+    assert.equal(await t.ui.count('.panel'), 0);
 
     // The popup shows it and can go back to the usual choice.
     const popup = await t.app.browser.newPage();
@@ -489,7 +497,44 @@ suite('improve', (t) => {
       return Object.keys(siteStyles).length === 0;
     }, 'the site to follow the usual choice again');
     await popup.close();
-    await t.app.set({ style: 'improve' });
+  });
+
+  test('replacing at once keeps links, and leaves text alone that changed', async () => {
+    const hidden = await fakeAI({ loaded: true, slow: true });
+    await t.app.set({ engine: 'auto', style: 'grammar' });
+    await t.page.$eval('#rich', (el) => (el.innerHTML = '<p>A mch <a href="/x">bad</a> txt.</p>'));
+    await t.page.click('#rich');
+    await until(() => t.ui.count(TOOLBAR), 'the toolbar');
+    await t.ui.click(`${TOOLBAR} .improve`);
+    await until(() => t.ui.count('.pill[data-working]'), 'the button to show that it works');
+    await until(async () => (await prompts(hidden)).length === 1, 'the request');
+    await hidden.evaluate(() => globalThis.finishWriting());
+    await working('#rich', 'A much better text.');
+    assert.equal(await t.page.$eval('#rich a', (el) => el.textContent), 'better');
+    await until(async () => !(await t.ui.count('.pill[data-working]')), 'the button to rest');
+
+    await t.type('#message', 'this are my message');
+    await t.ui.click(`${TOOLBAR} .improve`);
+    await until(async () => (await prompts(hidden)).length === 2, 'the second request');
+    await t.page.keyboard.type(' to you');
+    await bubble(/went on typing/);
+    await hidden.evaluate(() => globalThis.finishWriting());
+    await sleep(300);
+    assert.equal(await t.value('#message'), 'this are my message to you');
+  });
+
+  test('replacing at once does not wait for the AI to start', async () => {
+    const hidden = await fakeAI();
+    await t.app.set({ engine: 'auto', style: 'improve' });
+    await t.type('#message', 'teh text');
+    await t.ui.click(`${TOOLBAR} .improve`);
+    await working('#message', 'The text');
+    await bubble(/AI is starting/);
+    await hidden.evaluate(() => globalThis.finishLoading());
+    await working('#message', 'A much better text.');
+    await t.ui.clickText('.bubble .btn', 'Undo');
+    await working('#message', 'teh text');
+    await t.app.set({ style: 'ask' });
   });
 
   test('works ahead only on this computer, and only when that is on', async () => {

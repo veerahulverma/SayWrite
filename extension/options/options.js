@@ -154,7 +154,7 @@ chrome.storage.onChanged.addListener((changes, area) => {
 
 // ---------------------------------------------------------------- improve
 
-const styleOptions = () => Object.entries(settings.STYLES).map(([id, label]) => new Option(label, id));
+const styleOptions = () => Object.entries(settings.CHOICES).map(([id, label]) => new Option(label, id));
 
 function renderStyles() {
   $('known-sites').replaceChildren(...prefs.sites.filter((host) => !prefs.siteStyles[host]).map((host) => new Option(host)));

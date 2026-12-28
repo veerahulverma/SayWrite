@@ -31,6 +31,25 @@ test('a site covers its subdomains and nothing else', () => {
   assert.equal(settings.isEnabled(all, 'my.bank.com'), false);
 });
 
+test('only the words that differ are replaced', () => {
+  const apply = (from, pieces) => [...pieces].reverse().reduce((text, { start, end, text: part }) => text.slice(0, start) + part + text.slice(end), from);
+  const cases = [
+    ['I has a apple in the box.', 'I have an apple in the box.'],
+    ['see the report now', 'see the full report now'],
+    ['please do it now', 'do it'],
+    ['one', ''],
+    ['', 'one two'],
+    ['Hi,\nthis are good\nbye', 'Hi,\nthis is good\nbye'],
+    ['one hapy\nhapy two', 'one happy\nhappy two'],
+    ['one two\nthree', 'one\ntwo three four'],
+    ['same', 'same'],
+  ];
+  for (const [from, to] of cases) assert.equal(apply(from, changes.pieces(from, to)), to);
+  assert.deepEqual(changes.pieces(...cases[0]), [{ start: 2, end: 5, text: 'have' }, { start: 6, end: 7, text: 'an' }]);
+  assert.equal(changes.pieces(...cases[6]).length, 2);
+  assert.deepEqual(changes.pieces('a\nb', 'a b'), [{ start: 0, end: 3, text: 'a b' }]);
+});
+
 test('each site can have its own Improve style', () => {
   const prefs = { style: 'grammar', siteStyles: { 'google.com': 'formal', 'mail.google.com': 'friendly', 'old.com': 'poem' } };
   assert.equal(settings.styleFor(prefs, 'example.com'), 'grammar');
@@ -39,7 +58,8 @@ test('each site can have its own Improve style', () => {
   assert.equal(settings.styleFor(prefs, 'mail.google.com'), 'friendly');
   assert.equal(settings.styleFor(prefs, 'notgoogle.com'), 'grammar');
   assert.equal(settings.styleFor(prefs, 'old.com'), 'grammar');
-  assert.equal(settings.styleFor({ style: 'poem', siteStyles: {} }, 'a.com'), 'improve');
+  assert.equal(settings.styleFor({ style: 'poem', siteStyles: {} }, 'a.com'), 'ask');
+  assert.equal(settings.styleFor({ style: 'formal', siteStyles: { 'a.com': 'ask' } }, 'a.com'), 'ask');
   const added = settings.withStyle({ siteStyles: { 'b.com': 'formal' } }, 'https://www.A.com/x', 'shorter');
   assert.deepEqual(added, { siteStyles: { 'a.com': 'shorter', 'b.com': 'formal' } });
   assert.deepEqual(settings.withStyle(added, 'a.com', ''), { siteStyles: { 'b.com': 'formal' } });

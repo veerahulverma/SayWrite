@@ -43,7 +43,9 @@
     .pill .issues[hidden] { display: none; }
     .pill[data-listening] .mic { background: var(--rec); color: var(--bg); animation: pulse 1.6s ease-in-out infinite; }
     @keyframes pulse { 50% { box-shadow: 0 0 0 4px color-mix(in srgb, var(--rec) 28%, transparent); } }
-    @media (prefers-reduced-motion: reduce) { .pill[data-listening] .mic { animation: none; } }
+    .pill[data-working] .improve { color: var(--on-accent); background: var(--accent); animation: work .9s ease-in-out infinite; }
+    @keyframes work { 50% { opacity: .45; } }
+    @media (prefers-reduced-motion: reduce) { .pill :is(.mic, .improve) { animation: none !important; } }
 
     .marks { position: absolute; overflow: hidden; pointer-events: none; }
     .marks i { position: absolute; height: 2px; border-radius: 1px; background: var(--rec); }
@@ -107,7 +109,7 @@
     return svg;
   }
 
-  const { STYLES } = NS.settings;
+  const { STYLES, CHOICES } = NS.settings;
   const ENGINES = {
     chrome: 'Written by Chrome’s built-in AI, on this computer',
     gemini: 'Written by Gemini',
@@ -207,14 +209,15 @@
       return pill;
     }
 
-    setPill(pill, { active, listening, count, style }) {
-      const key = `${active}|${listening}|${count}|${style}`;
+    setPill(pill, { active, listening, count, choice, working }) {
+      const key = `${active}|${listening}|${count}|${choice}|${working}`;
       if (pill.dataset.key === key) return;
       pill.dataset.key = key;
       pill.toggleAttribute('data-active', active);
       pill.toggleAttribute('data-listening', listening);
       const improve = pill.querySelector('.improve');
-      improve.title = style === 'improve' ? 'Improve this text' : `Improve this text: ${STYLES[style]}`;
+      pill.toggleAttribute('data-working', working);
+      improve.title = working ? 'Improving…' : choice === 'ask' ? 'Improve this text' : `Improve this text: ${CHOICES[choice]}`;
       improve.setAttribute('aria-label', improve.title);
       const mic = pill.querySelector('.mic');
       mic.replaceChildren(icon(listening ? 'stop' : 'mic'));

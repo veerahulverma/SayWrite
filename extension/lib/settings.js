@@ -15,7 +15,7 @@
     grammar: true,
     dialect: 'auto',
     engine: 'auto', // auto | chrome | gemini | basic
-    style: 'improve', // what the Improve button does first
+    style: 'ask', // what the Improve button does: 'ask' shows the choices, the rest replace the text at once
     siteStyles: {}, // the same for one site: { 'example.com': 'formal' }
     prepare: true, // let Chrome's own AI work ahead while the user types
     geminiModel: 'gemini-3.5-flash-lite',
@@ -24,6 +24,7 @@
   const STYLES = {
     improve: 'Improve', grammar: 'Fix grammar', shorter: 'Shorter', formal: 'Formal', friendly: 'Friendly',
   };
+  const CHOICES = { ...STYLES, ask: 'Show me the choices' };
 
   const FULL_TAGS = { en: 'en-US', hi: 'hi-IN', es: 'es-ES', fr: 'fr-FR', de: 'de-DE', pt: 'pt-BR' };
 
@@ -74,10 +75,10 @@
   function styleFor(settings, hostname) {
     const host = normalizeHost(hostname);
     const entry = Object.keys(settings.siteStyles)
-      .filter((site) => covers(site, host) && Object.hasOwn(STYLES, settings.siteStyles[site]))
+      .filter((site) => covers(site, host) && Object.hasOwn(CHOICES, settings.siteStyles[site]))
       .sort((a, b) => b.length - a.length)[0];
     const style = entry ? settings.siteStyles[entry] : settings.style;
-    return Object.hasOwn(STYLES, style) ? style : DEFAULTS.style;
+    return Object.hasOwn(CHOICES, style) ? style : DEFAULTS.style;
   }
 
   /** The change to save so that `hostname` gets its own style, or none. */
@@ -103,6 +104,6 @@
   const save = (change) => chrome.storage.sync.set(change);
 
   NS.settings = {
-    DEFAULTS, STYLES, normalizeHost, siteHost, isEnabled, withSite, styleFor, withStyle, speechLang, dialect, load, save,
+    DEFAULTS, STYLES, CHOICES, normalizeHost, siteHost, isEnabled, withSite, styleFor, withStyle, speechLang, dialect, load, save,
   };
 })();

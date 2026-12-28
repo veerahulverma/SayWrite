@@ -37,7 +37,7 @@ chrome.runtime.onConnect.addListener((port) => {
     },
     'speech-start': (options) => speech.start(port, options, (event) => send({ type: 'speech', ...event })),
     'speech-stop': () => speech.stop(port),
-    async improve({ id, text, style }) {
+    async improve({ id, text, style, direct }) {
       const controller = new AbortController();
       running.set(id, controller);
       try {
@@ -45,6 +45,7 @@ chrome.runtime.onConnect.addListener((port) => {
         const result = await improve.run({
           text,
           style,
+          direct,
           signal: controller.signal,
           onText: (partial, engine, waiting) => send({ type: 'improve', id, text: partial, engine, waiting }),
           onDraft: (draft) => send({ type: 'improve', id, draft }),

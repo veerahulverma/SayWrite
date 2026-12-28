@@ -20,8 +20,8 @@ function render() {
   $('style-field').hidden = !on;
   const usual = settings.styleFor({ ...prefs, ...settings.withStyle(prefs, host, '') }, host);
   $('style').replaceChildren(
-    new Option(`Usual: ${settings.STYLES[usual]}`, ''),
-    ...Object.entries(settings.STYLES).map(([id, label]) => new Option(label, id)),
+    new Option(`Usual: ${settings.CHOICES[usual]}`, ''),
+    ...Object.entries(settings.CHOICES).map(([id, label]) => new Option(label, id)),
   );
   $('style').value = prefs.siteStyles[host] ?? '';
 }

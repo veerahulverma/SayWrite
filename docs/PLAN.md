@@ -9,7 +9,7 @@ text with one click.
 1. Show a mic button in every text box, only on sites the user has turned on.
 2. Type what the user says into that box, on any site, including rich editors.
 3. Check spelling and grammar automatically and offer one-click fixes.
-4. Offer an Improve button that rewrites the text, with a preview first.
+4. Offer an Improve button that rewrites the text, with a preview or, if the user chose so, at once.
 5. Cost nothing, need no account, and be fast.
 
 ## Engines
@@ -50,7 +50,8 @@ web page (every frame)            extension
 - Only real user clicks can start the mic. A page cannot click it by script.
 - The mic stops by itself after 45 seconds of silence.
 - The Gemini key is readable only by the extension's own pages, not by websites.
-- Rewrites are always previewed. Nothing is replaced until the user says so.
+- A rewrite is previewed unless the user chose to have it replace the text at once.
+  Then it can be undone, and it never replaces text that changed in the meantime.
 
 ## Build order
 

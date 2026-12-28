@@ -185,7 +185,7 @@ export async function run(request) {
     asked--;
   }
   // The other buttons are one click away now, so have those ready as well.
-  if (answer.engine === 'chrome' && !request.signal.aborted) {
+  if (answer.engine === 'chrome' && !request.direct && !request.signal.aborted) {
     prepare(request.text, STYLES.filter((style) => style !== request.style)).catch(console.error);
   }
   return answer;
