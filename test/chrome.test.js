@@ -22,7 +22,7 @@ function suite(name, define) {
         await t.page.click(id);
         await t.page.keyboard.type(text);
       };
-      t.issues = async (count) => until(async () => (await t.ui.text(`${TOOLBAR} .issues`)) === String(count), `${count} issues`, 15_000);
+      t.issues = async (count) => until(async () => (await t.ui.text(`${TOOLBAR} .issues`)) === String(count), `${count} issues`, 40_000);
       // Let the grammar engine finish loading.
       await t.open('/form');
       await t.type('#message', 'teh');

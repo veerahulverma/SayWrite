@@ -6,7 +6,7 @@ A free, open-source Chrome extension that works in the text boxes on the sites y
 - **Spelling and grammar.** Mistakes are underlined as you type. Click one to fix it, or fix all at once.
 - **Improve.** One click rewrites your text. You see the new version first and decide whether to use it.
 
-No account, no subscription, no ads, no analytics.
+No account, no subscription, no ads, no analytics. See the [privacy policy](PRIVACY.md).
 
 ## Install
 

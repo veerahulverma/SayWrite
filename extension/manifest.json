@@ -2,7 +2,7 @@
   "manifest_version": 3,
   "name": "SayWrite: voice typing, grammar and rewriting",
   "short_name": "SayWrite",
-  "version": "1.1.0",
+  "version": "1.1.1",
   "description": "Free and open source. Speak into any text box, fix spelling and grammar as you type, and improve your writing in one click.",
   "minimum_chrome_version": "138",
   "icons": {
