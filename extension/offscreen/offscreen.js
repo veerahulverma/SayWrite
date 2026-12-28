@@ -26,6 +26,7 @@ chrome.runtime.onConnect.addListener((port) => {
   if (port.name !== 'saywrite') return;
   const running = new Map(); // improve requests that can be cancelled
   let open = true;
+  let preparing = false;
   const send = (message) => open && port.postMessage(message);
 
   const actions = {
@@ -46,6 +47,7 @@ chrome.runtime.onConnect.addListener((port) => {
           style,
           signal: controller.signal,
           onText: (partial, engine, waiting) => send({ type: 'improve', id, text: partial, engine, waiting }),
+          onDraft: (draft) => send({ type: 'improve', id, draft }),
         });
         send({ type: 'improve', id, done: true, ...result });
       } catch (error) {
@@ -54,10 +56,18 @@ chrome.runtime.onConnect.addListener((port) => {
         running.delete(id);
       }
     },
-    cancel: ({ id }) => running.get(id)?.abort(),
+    cancel({ id }) {
+      running.get(id)?.abort();
+      improve.stopPreparing();
+    },
     async 'warm-ai'() {
       await ready();
       await improve.warmUp();
+    },
+    async prepare({ text }) {
+      preparing = true;
+      await ready();
+      if (open) await improve.prepare(text);
     },
   };
 
@@ -75,6 +85,7 @@ chrome.runtime.onConnect.addListener((port) => {
     speech.stop(port, { silent: true });
     grammar.forget(port);
     for (const controller of running.values()) controller.abort();
+    if (preparing) improve.stopPreparing();
   });
 });
 

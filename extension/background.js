@@ -56,6 +56,7 @@ async function offscreenConfig() {
   return {
     dialect: settings.dialect(prefs),
     engine: prefs.engine,
+    prepare: prefs.prepare,
     geminiModel: prefs.geminiModel,
     ...local,
   };
@@ -106,7 +107,7 @@ chrome.runtime.onMessage.addListener((message, sender, reply) => {
 });
 
 chrome.storage.onChanged.addListener((changes, area) => {
-  const relevant = area === 'local' || changes.dialect || changes.lang || changes.engine || changes.geminiModel;
+  const relevant = area === 'local' || changes.dialect || changes.lang || changes.engine || changes.prepare || changes.geminiModel;
   if (relevant) chrome.runtime.sendMessage({ type: 'config-changed' }).catch(() => {});
 });
 

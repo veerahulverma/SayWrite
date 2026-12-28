@@ -194,8 +194,9 @@ suite('grammar', (t) => {
     await t.ui.click('.list button');
     await t.ui.clickText('.btn', 'Add to dictionary');
     await t.issues(1);
-    const { dictionary } = await t.app.worker.evaluate(() => chrome.storage.local.get('dictionary'));
-    assert.deepEqual(dictionary, ['Flumzee']);
+    // The mark goes away at once; saving the word takes a moment longer.
+    const saved = () => t.app.worker.evaluate(() => chrome.storage.local.get({ dictionary: [] }));
+    await until(async () => (await saved()).dictionary.join() === 'Flumzee', 'the word to be saved');
     await t.open('/form');
     await t.type('#title', 'Ask Flumzee and Zorblax today');
     await t.issues(1);
@@ -340,6 +341,46 @@ suite('voice typing', (t) => {
 // ----------------------------------------------------------------- improve
 
 suite('improve', (t) => {
+  /** Puts a stand-in for Chrome's AI in a fresh hidden page. */
+  async function fakeAI(options = {}) {
+    await t.app.worker.evaluate(() => chrome.offscreen.closeDocument()).catch(() => {});
+    await t.app.worker.evaluate(() => chrome.storage.local.remove('geminiKey'));
+    await t.open('/form');
+    // The grammar engine starts again with the page. Wait for it, as in suite().
+    await t.type('#message', 'teh');
+    await t.issues(1);
+    await t.open('/form');
+    const hidden = await t.app.offscreen();
+    await hidden.evaluate(({ loaded, slow }) => {
+      globalThis.prompts = [];
+      globalThis.stopped = 0;
+      const session = () => ({
+        clone: async () => session(),
+        destroy() {},
+        async *promptStreaming(prompt, { signal }) {
+          globalThis.prompts.push(prompt);
+          yield 'A much ';
+          if (slow) {
+            await new Promise((resolve, reject) => {
+              globalThis.finishWriting = resolve;
+              signal.addEventListener('abort', () => reject(signal.reason, globalThis.stopped++));
+            });
+          }
+          yield 'better text.';
+        },
+      });
+      globalThis.LanguageModel = {
+        availability: async () => 'available',
+        create: () => new Promise((resolve) => {
+          globalThis.finishLoading = () => resolve(session());
+          if (loaded) globalThis.finishLoading();
+        }),
+      };
+    }, options);
+    return hidden;
+  }
+  const prompts = (hidden) => hidden.evaluate(() => globalThis.prompts);
+
   const result = (text) => until(async () => (await t.ui.text('.result')) === text && (await t.ui.count('.panel .btn.main:not([disabled])')), text);
 
   test('works with no AI at all', async () => {
@@ -352,22 +393,7 @@ suite('improve', (t) => {
   });
 
   test('shows a quick fix while Chrome’s AI starts, then the AI version', async () => {
-    const hidden = await t.app.offscreen();
-    await hidden.evaluate(() => {
-      const session = () => ({
-        clone: async () => session(),
-        destroy() {},
-        async *promptStreaming(prompt) {
-          globalThis.lastPrompt = prompt;
-          yield 'A much ';
-          yield 'better text.';
-        },
-      });
-      globalThis.LanguageModel = {
-        availability: async () => 'available',
-        create: () => new Promise((resolve) => (globalThis.finishLoading = () => resolve(session()))),
-      };
-    });
+    const hidden = await fakeAI();
     await t.app.set({ engine: 'auto' });
     await t.type('#message', 'teh text');
     await t.ui.click(`${TOOLBAR} .improve`);
@@ -375,11 +401,73 @@ suite('improve', (t) => {
     assert.match(await t.ui.text('.panel .note'), /AI is starting/);
     await hidden.evaluate(() => globalThis.finishLoading());
     await result('A much better text.');
-    assert.match(await hidden.evaluate(() => globalThis.lastPrompt), /<text>\nteh text\n<\/text>/);
+    assert.match((await prompts(hidden))[0], /<text>\nteh text\n<\/text>/);
     await t.ui.clickText('.btn', 'Shorter');
-    await until(async () => /much shorter/.test(await hidden.evaluate(() => globalThis.lastPrompt)), 'the other style');
+    await until(async () => (await prompts(hidden)).some((prompt) => /much shorter/.test(prompt)), 'the other style');
     await t.page.keyboard.press('Escape');
     await until(async () => !(await t.ui.count('.panel')), 'Escape to close it');
+  });
+
+  test('has the AI version ready before the click', async () => {
+    const hidden = await fakeAI({ loaded: true });
+    await t.app.set({ engine: 'auto' });
+    await t.type('#message', 'this are my message');
+    await until(async () => (await prompts(hidden)).length === 1, 'the work to start without a click');
+    await sleep(100);
+    await t.ui.click(`${TOOLBAR} .improve`);
+    const clicked = Date.now();
+    await result('A much better text.');
+    assert.ok(Date.now() - clicked < 400, `it took ${Date.now() - clicked} ms`);
+    // The other styles follow while the panel is open, each one once.
+    await until(async () => (await prompts(hidden)).length === 5, 'the other styles');
+    await t.ui.clickText('.btn', 'Formal');
+    await result('A much better text.');
+    assert.equal((await prompts(hidden)).length, 5);
+    await t.ui.clickText('.btn', 'Replace');
+    await until(async () => (await t.value('#message')) === 'A much better text.', 'the new text');
+    await sleep(900);
+    assert.equal((await prompts(hidden)).length, 5, 'improved text is not improved again');
+  });
+
+  test('typing on stops the work on the old text', async () => {
+    const hidden = await fakeAI({ loaded: true, slow: true });
+    await t.app.set({ engine: 'auto' });
+    await t.type('#message', 'this are my message');
+    await until(async () => (await prompts(hidden)).length === 1, 'the first version');
+    await t.page.keyboard.type(' to you');
+    await until(async () => (await prompts(hidden)).length === 2, 'the second version');
+    assert.equal(await hidden.evaluate(() => globalThis.stopped), 1);
+    // Clicking joins the work in progress. The rest of the old text shows until it is replaced.
+    await t.ui.click(`${TOOLBAR} .improve`);
+    await until(async () => (await t.ui.text('.result')) === 'A much my message to you', 'both texts');
+    assert.equal(await t.ui.count('.panel .btn.main:not([disabled])'), 0);
+    await hidden.evaluate(() => globalThis.finishWriting());
+    await result('A much better text.');
+    assert.equal((await prompts(hidden)).filter((prompt) => /to you/.test(prompt) && /clear, natural/.test(prompt)).length, 1);
+  });
+
+  test('works ahead only on this computer, and only when that is on', async () => {
+    const hidden = await fakeAI({ loaded: true });
+    await hidden.evaluate(() => {
+      globalThis.realFetch ??= globalThis.fetch;
+      globalThis.sent = 0;
+      globalThis.fetch = (...request) => {
+        if (String(request[0]).includes('generativelanguage')) globalThis.sent++;
+        return globalThis.realFetch(...request);
+      };
+    });
+    await t.app.worker.evaluate(() => chrome.storage.local.set({ geminiKey: 'test-key' }));
+    await t.app.set({ engine: 'gemini' });
+    await sleep(200);
+    await t.type('#message', 'this are my message');
+    await sleep(900);
+    assert.equal(await hidden.evaluate(() => globalThis.sent), 0);
+    await t.app.set({ engine: 'auto', prepare: false });
+    await sleep(200);
+    await t.page.keyboard.type(' to you');
+    await sleep(900);
+    assert.equal((await prompts(hidden)).length, 0);
+    await t.app.set({ prepare: true });
   });
 
   test('keeps paragraphs and tells editors before changing their text', async () => {

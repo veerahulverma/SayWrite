@@ -4,6 +4,7 @@
   if (NS.app) return NS.app.start();
 
   const CHECK_DELAY = 300; // after the last key press
+  const PREPARE_DELAY = 500; // after the last key press
   const TYPING_MS = 1000; // do not mark a word that is still being typed
   const POLL_MS = 400;
   const MAX_CHECK = 30_000;
@@ -45,6 +46,8 @@
     let typing = Promise.resolve();
     let bubbleTimer = 0;
     let job = null; // the open Improve request
+    let prepareTimer = 0;
+    let prepared = ''; // the text sent ahead, or one that needs no improving
     let marked = []; // issues with their rectangles on screen
 
     const on = (target, type, handler, options = {}) =>
@@ -214,7 +217,7 @@
           activate(field);
           improve('improve');
         },
-        onNearImprove: () => post({ type: 'warm-ai' }),
+        onNearImprove: () => (prefs.prepare ? prepareSoon(0) : post({ type: 'warm-ai' })),
       });
     }
 
@@ -258,6 +261,7 @@
       ui.matchPage(field.el);
       noticeText();
       scheduleCheck(0);
+      prepareSoon();
       layoutSoon();
     }
 
@@ -285,6 +289,7 @@
       noticeText();
       if (ui.panel?.kind === 'issue' || ui.panel?.kind === 'issues') closePanel();
       scheduleCheck();
+      prepareSoon();
       layoutSoon();
     }
 
@@ -547,15 +552,32 @@
 
     // ------------------------------------------------------------ improve
 
+    /** What Improve works on: the selected text, or else all of it. */
+    function improvable(field) {
+      const text = ownText(field);
+      const { start, end } = field.editor.selection();
+      const selected = text.slice(start, end);
+      return selected.trim().length > 1 ? { from: start, source: selected } : { from: 0, source: text };
+    }
+
+    /** Tells the AI on this computer what it will probably be asked to improve. */
+    function prepareSoon(delay = PREPARE_DELAY) {
+      clearTimeout(prepareTimer);
+      if (!prefs.prepare) return;
+      prepareTimer = setTimeout(() => {
+        if (!active?.el.isConnected || job || document.hidden || !editors.wantsGrammar(active.el)) return;
+        const { source } = improvable(active);
+        if (source === prepared) return;
+        prepared = source;
+        post({ type: 'prepare', text: source });
+      }, delay);
+    }
+
     function improve(style) {
       const field = active;
       if (!field) return;
       if (!job || job.field !== field || ui.panel?.kind !== 'improve') {
-        const text = ownText(field);
-        const range = field.editor.selection();
-        const selected = text.slice(range.start, range.end).trim().length > 1;
-        const from = selected ? range.start : 0;
-        const source = selected ? text.slice(range.start, range.end) : text;
+        const { from, source } = improvable(field);
         if (!source.trim()) return say('Write something first, then improve it.', { quiet: true, forMs: 4000 });
         cancelImprove();
         job = { field, from, source };
@@ -569,17 +591,20 @@
       } else if (!job.done) {
         post({ type: 'cancel', id: job.id });
       }
-      Object.assign(job, { id: crypto.randomUUID(), style, text: '', engine: '', done: false });
-      ui.updateImprove({ style, busy: true });
+      clearTimeout(prepareTimer);
+      // Start from what is there, and write the new version over it.
+      Object.assign(job, { id: crypto.randomUUID(), style, text: '', engine: '', done: false, draft: job.source.trim() });
+      ui.updateImprove({ style, busy: true, draft: job.draft });
       post({ type: 'improve', id: job.id, text: job.source, style });
       layoutSoon();
     }
 
-    function receiveImprove({ id, text, engine, done, error, warning, waiting }) {
+    function receiveImprove({ id, text = '', draft, engine = '', done, error, warning, waiting }) {
       if (id !== job?.id) return;
       if (error) return failImprove(error);
+      if (draft || waiting) job.draft = draft || text;
       Object.assign(job, { text, engine, done: Boolean(done) });
-      ui.updateImprove({ style: job.style, text: text.trim(), engine, busy: !done && !waiting, waiting, warning });
+      ui.updateImprove({ style: job.style, text: text.trim(), draft: job.draft, engine, busy: !done && !waiting, waiting, warning });
     }
 
     function failImprove(error) {
@@ -588,8 +613,9 @@
     }
 
     function cancelImprove() {
-      if (job && !job.done) post({ type: 'cancel', id: job.id });
+      if (job) post({ type: 'cancel', id: job.id });
       job = null;
+      prepared = '';
     }
 
     async function replaceWithImproved() {
@@ -603,6 +629,8 @@
       closePanel();
       await field.editor.replace(at, at + source.length, text);
       if (noticeText()) scheduleCheck(0);
+      clearTimeout(prepareTimer);
+      if (field === active) prepared = improvable(field).source; // it was improved just now
     }
 
     async function copyImproved() {
@@ -620,6 +648,7 @@
       cancelImprove();
       if (!ui.panel) return;
       ui.closePanel();
+      prepareSoon(); // the text may have changed while the panel was open
       layoutSoon();
     }
 
@@ -630,6 +659,7 @@
       if (el) activate(track(el));
       layoutSoon();
     }, { capture: true });
+    on(document, 'selectionchange', () => active && prepareSoon(), { capture: true });
     on(document, 'focusout', () => setTimeout(layoutSoon), { capture: true });
     on(document, 'input', onInput, { capture: true });
     on(document, 'click', openIssueAtCursor, { capture: true });
@@ -669,7 +699,10 @@
 
     async function loadPrefs() {
       prefs = await settings.load();
-      if (!cleanup.signal.aborted) scheduleCheck(0);
+      if (cleanup.signal.aborted) return;
+      scheduleCheck(0);
+      // On a site the user picked for writing, start the AI before the first click.
+      if (prefs.prepare && prefs.mode === 'list' && !document.hidden && [...fields.keys()].some(editors.wantsGrammar)) post({ type: 'warm-ai' });
     }
     const onStorage = (_, area) => area === 'sync' && loadPrefs();
     chrome.storage.onChanged.addListener(onStorage);
@@ -691,7 +724,7 @@
       cleanup.abort();
       observer.disconnect();
       clearInterval(poll);
-      for (const timer of [scanTimer, checkTimer, bubbleTimer]) clearTimeout(timer);
+      for (const timer of [scanTimer, checkTimer, prepareTimer, bubbleTimer]) clearTimeout(timer);
       cancelAnimationFrame(frame);
       try {
         port?.disconnect(); // also stops the microphone

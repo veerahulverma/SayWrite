@@ -116,7 +116,7 @@ $('lang').addEventListener('change', async () => {
   await save({ lang: $('lang').value });
   renderLocalSpeech();
 });
-for (const id of ['spokenPunctuation', 'onDevice', 'grammar']) {
+for (const id of ['spokenPunctuation', 'onDevice', 'grammar', 'prepare']) {
   $(id).checked = prefs[id];
   $(id).addEventListener('change', () => save({ [id]: $(id).checked }));
 }

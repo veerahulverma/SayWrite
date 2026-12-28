@@ -43,8 +43,12 @@ In English you can say "comma", "full stop", "question mark", "exclamation mark"
 | Improve, otherwise | Harper's fixes and tidy-up | Nowhere. |
 
 Chrome's built-in AI needs about 22 GB of free disk space to install, and either 16 GB of memory or a graphics card
-with more than 4 GB. Open the settings page to see if your computer can run it. The first rewrite after
-starting Chrome can take 20 seconds or more while the AI loads. You get a quick fix to use in the meantime.
+with more than 4 GB. Open the settings page to see if your computer can run it.
+
+The built-in AI works ahead: it starts loading when you open one of your sites, and rewrites your text each time
+you pause, so the better version is usually there when you click. Loading takes 20 seconds or more after starting
+Chrome. If you click before that, you get a quick fix to use in the meantime. This uses the graphics card while you
+type. To save power, turn off **Improve while I type** in settings. Text is never sent to Gemini before you click.
 
 SayWrite never attaches to password, one-time-code or payment-card boxes. A web page cannot press its buttons:
 only real clicks count. The mic turns itself off after 45 seconds of silence.

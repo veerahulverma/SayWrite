@@ -79,7 +79,7 @@
 
     .result { max-height: 260px; overflow-y: auto; white-space: pre-wrap; overflow-wrap: anywhere;
       background: var(--soft); border-radius: 7px; padding: 9px 11px; font-size: 14px; min-height: 40px; }
-    .result[data-busy] { color: var(--muted); }
+    .result span { color: var(--muted); }
   `;
 
   function h(tag, props = {}, ...children) {
@@ -115,6 +115,13 @@
     gemini: 'Written by Gemini',
     basic: 'Basic clean-up, without AI',
   };
+
+  /** The part of the draft that the new text has not reached yet. */
+  function unwritten(draft, text) {
+    const written = text.match(/\S+/g)?.length ?? 0;
+    const words = draft.match(/\S+\s*/g) ?? [];
+    return (text && !/\s$/.test(text) ? ' ' : '') + words.slice(written).join('');
+  }
 
   const STARTING = 'This quick fix is ready to use. Chrome’s built-in AI is starting and will replace it with a better version.';
 
@@ -355,18 +362,18 @@
       this.placePanel();
     }
 
-    updateImprove({ style, text, engine, busy, waiting, error, warning, message }) {
+    updateImprove({ style, text = '', draft = '', engine, busy, waiting, error, warning, message }) {
       if (this.panel?.kind !== 'improve') return;
       const { result, note, replace, copy, settings, styles, warning: warn } = this.improve;
       for (const button of styles) button.setAttribute('aria-pressed', String(button.dataset.style === style));
-      result.textContent = error ?? (text || 'Working on it…');
-      result.toggleAttribute('data-busy', busy && !text);
+      result.replaceChildren(error ?? text, busy ? h('span', {}, unwritten(draft, text)) : '');
+      result.setAttribute('aria-busy', String(Boolean(busy)));
       replace.disabled = copy.disabled = busy || Boolean(error);
       settings.hidden = engine !== 'basic' || busy || waiting;
       settings.style.display = settings.hidden ? 'none' : '';
       warn.textContent = warning ?? '';
       warn.style.display = warning ? '' : 'none';
-      note.textContent = waiting ? STARTING : (message ?? ENGINES[engine] ?? '');
+      note.textContent = waiting ? STARTING : (message ?? ENGINES[engine] ?? (busy ? 'Improving…' : ''));
       this.placePanel();
     }
 

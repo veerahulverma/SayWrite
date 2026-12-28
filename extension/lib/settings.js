@@ -15,6 +15,7 @@
     grammar: true,
     dialect: 'auto',
     engine: 'auto', // auto | chrome | gemini | basic
+    prepare: true, // let Chrome's own AI work ahead while the user types
     geminiModel: 'gemini-3.5-flash-lite',
   };
 
