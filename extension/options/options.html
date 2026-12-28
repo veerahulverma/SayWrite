@@ -1,0 +1,104 @@
+<!doctype html>
+<html lang="en">
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width">
+<title>SayWrite settings</title>
+<link rel="stylesheet" href="../lib/page.css">
+<link rel="stylesheet" href="options.css">
+<body>
+  <header>
+    <img src="../icons/48.png" alt="" width="36" height="36">
+    <h1>SayWrite settings</h1>
+  </header>
+  <main>
+    <section aria-labelledby="h-mic">
+      <h2 id="h-mic">Microphone</h2>
+      <p id="mic-state">Checking…</p>
+      <div class="row"><button class="main" id="mic-allow" hidden>Allow microphone</button></div>
+    </section>
+
+    <section aria-labelledby="h-sites">
+      <h2 id="h-sites">Sites</h2>
+      <div class="choices">
+        <label><input type="radio" name="mode" value="list"> Only on sites I turn on</label>
+        <label><input type="radio" name="mode" value="all"> On every site, except the ones I turn off</label>
+      </div>
+      <p class="muted" id="sites-help"></p>
+      <form class="row" id="site-form">
+        <input type="text" id="site-input" aria-label="Site address" placeholder="example.com" autocomplete="off" spellcheck="false">
+        <button>Add site</button>
+      </form>
+      <p class="bad" id="site-error" role="alert" hidden></p>
+      <ul class="chips" id="site-list"></ul>
+    </section>
+
+    <section aria-labelledby="h-voice">
+      <h2 id="h-voice">Voice typing</h2>
+      <label class="field">Language <select id="lang"></select></label>
+      <div class="option">
+        <div><label for="spokenPunctuation">Spoken punctuation</label>
+          <p class="muted">In English, say “comma”, “full stop”, “question mark”, “new line”, “scratch that” or “stop dictation”.</p></div>
+        <label class="switch"><input type="checkbox" id="spokenPunctuation"><span></span></label>
+      </div>
+      <div class="option">
+        <div><label for="onDevice">Recognize speech on this computer</label>
+          <p class="muted" id="local-state">Normally Chrome sends your voice to Google’s speech service.</p></div>
+        <label class="switch"><input type="checkbox" id="onDevice"><span></span></label>
+      </div>
+      <div class="row"><button id="local-install" hidden>Install speech for this language</button></div>
+      <div class="option">
+        <div>Keyboard shortcuts<ul class="muted plain" id="keys"></ul></div>
+        <button id="shortcuts">Change</button>
+      </div>
+    </section>
+
+    <section aria-labelledby="h-grammar">
+      <h2 id="h-grammar">Spelling and grammar</h2>
+      <div class="option">
+        <div><label for="grammar">Check while I type</label>
+          <p class="muted">English only. Your text is checked on this computer and is not sent anywhere.</p></div>
+        <label class="switch"><input type="checkbox" id="grammar"><span></span></label>
+      </div>
+      <label class="field">English
+        <select id="dialect">
+          <option value="auto">Same as my voice typing language</option>
+          <option value="0">American</option><option value="1">British</option><option value="4">Indian</option>
+          <option value="2">Australian</option><option value="3">Canadian</option>
+        </select>
+      </label>
+      <form class="row" id="word-form">
+        <input type="text" id="word-input" aria-label="Word" placeholder="Name or word" autocomplete="off" spellcheck="false">
+        <button>Add to dictionary</button>
+      </form>
+      <ul class="chips" id="word-list"></ul>
+    </section>
+
+    <section aria-labelledby="h-improve">
+      <h2 id="h-improve">Improve</h2>
+      <label class="field">Write with
+        <select id="engine">
+          <option value="auto">Best available</option>
+          <option value="chrome">Chrome’s built-in AI</option>
+          <option value="gemini">Gemini with my key</option>
+          <option value="basic">Basic clean-up, no AI</option>
+        </select>
+      </label>
+      <div class="option">
+        <div>Chrome’s built-in AI
+          <p class="muted" id="ai-state">Checking…</p>
+          <progress id="ai-progress" max="1" value="0" hidden></progress></div>
+        <button id="ai-setup" hidden>Download</button>
+      </div>
+      <form id="gemini-form" class="gemini">
+        <div>Gemini, for computers that cannot run the built-in AI
+          <p class="muted"><a href="https://aistudio.google.com/apikey" target="_blank" rel="noreferrer">Get a free key from Google AI Studio</a>.
+            Text you improve is sent to Google. On the free plan, Google may use it to improve its products.</p></div>
+        <label class="field">API key <input type="password" id="geminiKey" autocomplete="off" spellcheck="false"></label>
+        <label class="field">Model <input type="text" id="geminiModel" autocomplete="off" spellcheck="false"></label>
+        <div class="row"><button>Save and test</button><span id="gemini-state" role="status"></span></div>
+      </form>
+    </section>
+  </main>
+  <script type="module" src="options.js"></script>
+</body>
+</html>

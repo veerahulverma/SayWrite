@@ -1,0 +1,23 @@
+header, main { max-width: 640px; margin: 0 auto; padding: 0 20px; }
+header { display: flex; align-items: center; gap: 12px; padding-top: 28px; }
+h1 { font-size: 22px; }
+h2 { font-size: 16px; }
+main { display: grid; gap: 16px; padding-block: 20px 60px; }
+section { background: var(--card); border: 1px solid var(--line); border-radius: 12px; padding: 18px 20px; display: grid; gap: 14px; }
+.row { display: flex; flex-wrap: wrap; align-items: center; gap: 8px; }
+.row:not(:has(> :not([hidden]))) { display: none; }
+.row input { flex: 1 1 200px; min-width: 0; }
+.choices { display: grid; gap: 6px; }
+.choices input { accent-color: var(--accent); }
+.field { display: grid; gap: 4px; justify-items: start; }
+.field input, .field select { width: 100%; max-width: 360px; }
+.option { display: flex; justify-content: space-between; align-items: flex-start; gap: 20px; }
+.option .muted, .gemini .muted { font-size: 13px; }
+.gemini { display: grid; gap: 12px; border-top: 1px solid var(--line); padding-top: 14px; }
+.plain { list-style: none; margin: 0; padding: 0; }
+.chips { list-style: none; margin: 0; padding: 0; display: flex; flex-wrap: wrap; gap: 6px; }
+.chips:empty { display: none; }
+.chips li { display: flex; align-items: center; background: var(--soft); border-radius: 7px; padding-left: 10px; max-width: 100%; overflow-wrap: anywhere; }
+.chips button { border: 0; background: none; min-height: 30px; padding: 0 10px; color: var(--muted); }
+.chips button:hover { color: var(--bad); }
+progress { width: 100%; accent-color: var(--accent); }

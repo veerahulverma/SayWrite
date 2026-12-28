@@ -1,0 +1,32 @@
+<!doctype html>
+<html lang="en">
+<meta charset="utf-8">
+<title>SayWrite</title>
+<link rel="stylesheet" href="../lib/page.css">
+<style>
+  body { width: 320px; padding: 14px; display: grid; gap: 12px; }
+  .line { display: flex; align-items: center; justify-content: space-between; gap: 12px; }
+  .site { background: var(--card); border: 1px solid var(--line); border-radius: 10px; padding: 12px; }
+  .site strong { display: block; overflow-wrap: anywhere; line-height: 1.3; }
+  .site .muted, .keys { font-size: 12px; }
+  .mic { border: 1px solid var(--bad); border-radius: 10px; padding: 12px; display: grid; gap: 8px; justify-items: start; }
+  label.field { display: grid; gap: 4px; }
+  select { width: 100%; }
+  .keys { border-top: 1px solid var(--line); padding-top: 10px; }
+</style>
+<body>
+  <div class="site line">
+    <div><strong id="host">This page</strong><span class="muted" id="state"></span></div>
+    <label class="switch"><input type="checkbox" id="site" aria-labelledby="host"><span></span></label>
+  </div>
+  <div class="mic" id="mic" hidden>
+    <p>Allow the microphone once to use voice typing.</p>
+    <button class="main" id="allow">Allow microphone</button>
+  </div>
+  <label class="field">Voice typing language <select id="lang"></select></label>
+  <div class="line"><label for="grammar">Check spelling and grammar</label>
+    <label class="switch"><input type="checkbox" id="grammar"><span></span></label></div>
+  <div class="keys line"><span class="muted" id="keys"></span><button class="link" id="settings">Settings</button></div>
+  <script type="module" src="popup.js"></script>
+</body>
+</html>

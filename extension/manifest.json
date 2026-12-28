@@ -1,0 +1,50 @@
+{
+  "manifest_version": 3,
+  "name": "SayWrite: voice typing, grammar and rewriting",
+  "short_name": "SayWrite",
+  "version": "1.0.0",
+  "description": "Free and open source. Speak into any text box, fix spelling and grammar as you type, and improve your writing in one click.",
+  "minimum_chrome_version": "138",
+  "icons": {
+    "16": "icons/16.png",
+    "32": "icons/32.png",
+    "48": "icons/48.png",
+    "128": "icons/128.png"
+  },
+  "action": {
+    "default_popup": "popup/popup.html",
+    "default_title": "SayWrite",
+    "default_icon": { "16": "icons/16.png", "32": "icons/32.png" }
+  },
+  "background": { "service_worker": "background.js", "type": "module" },
+  "options_page": "options/options.html",
+  "permissions": ["storage", "scripting", "offscreen"],
+  "host_permissions": ["<all_urls>"],
+  "content_scripts": [
+    {
+      "matches": ["<all_urls>"],
+      "js": ["lib/settings.js", "content/gate.js"],
+      "all_frames": true,
+      "match_about_blank": true,
+      "match_origin_as_fallback": true,
+      "run_at": "document_idle"
+    }
+  ],
+  "commands": {
+    "dictate": {
+      "suggested_key": { "default": "Alt+Shift+D" },
+      "description": "Start or stop voice typing in the current text box"
+    },
+    "fix": {
+      "suggested_key": { "default": "Alt+Shift+G" },
+      "description": "Fix all spelling and grammar issues in the current text box"
+    },
+    "improve": {
+      "suggested_key": { "default": "Alt+Shift+E" },
+      "description": "Improve the text in the current text box"
+    }
+  },
+  "content_security_policy": {
+    "extension_pages": "script-src 'self' 'wasm-unsafe-eval'; object-src 'self'"
+  }
+}

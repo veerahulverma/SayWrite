@@ -1,0 +1,17 @@
+{
+  "name": "saywrite",
+  "version": "1.0.0",
+  "description": "Free, open-source Chrome extension for voice typing, grammar checking and rewriting in any text box.",
+  "license": "MIT",
+  "type": "module",
+  "private": true,
+  "scripts": {
+    "vendor": "node scripts/vendor.mjs",
+    "test": "node --test test/unit.test.js",
+    "test:chrome": "node scripts/test-chrome.mjs"
+  },
+  "devDependencies": {
+    "harper.js": "3.2.0",
+    "puppeteer-core": "26.3.0"
+  }
+}
