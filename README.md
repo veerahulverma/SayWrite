@@ -1,5 +1,7 @@
 # SayWrite
 
+[![Tests](https://github.com/veerahulverma/SayWrite/actions/workflows/test.yml/badge.svg?branch=main)](https://github.com/veerahulverma/SayWrite/actions/workflows/test.yml)
+
 A free, open-source Chrome extension that works in the text boxes on the sites you choose:
 
 - **Voice typing.** Every text box gets a mic button. Click it and speak.
