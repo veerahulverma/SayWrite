@@ -99,6 +99,8 @@ test('spoken punctuation becomes marks', () => {
   assert.equal(say('hello comma world full stop'), 'Hello, world.');
   assert.equal(say('are you there question mark'), 'Are you there?');
   assert.equal(say('yes period no period'), 'Yes. No.');
+  assert.equal(say('stop semicolon wait'), 'Stop; wait');
+  assert.equal(say('stop semi colon wait'), 'Stop; wait');
   assert.equal(say('one new line two'), 'One\nTwo');
   assert.equal(say('one new paragraph two'), 'One\n\nTwo');
   assert.equal(say('comma then', 'Hello'), ', then');
@@ -111,6 +113,11 @@ test('ordinary uses of punctuation words stay words', () => {
   assert.equal(say('use a comma here'), 'Use a comma here');
   assert.equal(say('the trial period ends today'), 'The trial period ends today');
   assert.equal(say('periodic checks'), 'Periodic checks');
+  assert.equal(say('use a semi colon here'), 'Use a semi colon here');
+  assert.equal(say('add a new line here'), 'Add a new line here');
+  assert.equal(say('start a new paragraph'), 'Start a new paragraph');
+  assert.equal(say('it needs a question mark'), 'It needs a question mark');
+  assert.equal(say('remove the exclamation mark'), 'Remove the exclamation mark');
 });
 
 test('spoken commands are recognized', () => {

@@ -6,14 +6,16 @@
 
   // Words that make "period", "comma" or "colon" an ordinary noun.
   const NOUN_BEFORE = /(?:^|\s)(?:a|an|the|this|that|each|per|any|one|every|trial|grace|time|long|short|first|second|last|waiting|notice)$/i;
+  // "New line" and the rest are nouns only after an article: "a question mark".
+  const ARTICLE_BEFORE = /(?:^|\s)(?:an?|the)$/i;
 
   const MARKS = [
     { say: /full stop|period/, put: '.', noun: true },
     { say: /comma/, put: ',', noun: true },
     { say: /question mark/, put: '?' },
     { say: /exclamation (?:mark|point)/, put: '!' },
-    { say: /semi-?colon/, put: ';', noun: true },
-    { say: /colon/, put: ':', noun: true },
+    { say: /semi[- ]?colon/, put: ';', noun: true },
+    { say: /(?<!\bsemi\s+)colon/, put: ':', noun: true },
     { say: /new paragraph/, put: '\n\n' },
     { say: /new ?line|next line/, put: '\n' },
   ];
@@ -22,7 +24,7 @@
     for (const { say, put, noun } of MARKS) {
       const pattern = new RegExp(`(^|\\s+)(?:${say.source})(?=$|[\\s.,!?;:])(?!\\s+of\\b)[.,]?`, 'gi');
       text = text.replace(pattern, (match, gap, at, whole) =>
-        noun && NOUN_BEFORE.test(whole.slice(0, at)) ? match : put,
+        (noun ? NOUN_BEFORE : ARTICLE_BEFORE).test(whole.slice(0, at)) ? match : put,
       );
     }
     return text.replace(/[ \t]*\n[ \t]*/g, '\n');
