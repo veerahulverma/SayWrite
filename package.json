@@ -1,6 +1,6 @@
 {
   "name": "saywrite",
-  "version": "1.3.0",
+  "version": "1.4.0",
   "description": "Free, open-source Chrome extension for voice typing, grammar checking and rewriting in any text box.",
   "license": "MIT",
   "type": "module",

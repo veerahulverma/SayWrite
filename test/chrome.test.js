@@ -381,6 +381,35 @@ suite('improve', (t) => {
   }
   const prompts = (hidden) => hidden.evaluate(() => globalThis.prompts);
 
+  // Most tests are about the pop-up. Those named "at once" are about working without it.
+  before(() => t.app.set({ style: 'ask' }));
+
+  test('at once: what a new user gets, and nothing opens', async () => {
+    await t.app.worker.evaluate(() => chrome.storage.sync.remove('style'));
+    await t.app.set({ engine: 'basic' });
+    await t.type('#message', 'teh  cat is hapy . it sleeps');
+    await t.ui.click(`${TOOLBAR} .improve`);
+    // Look all the time: nothing may open, not even for a moment.
+    const opened = [];
+    const watch = (async () => {
+      for (const end = Date.now() + 1500; Date.now() < end; ) opened.push(await t.ui.count('.panel, .bubble'));
+    })();
+    await working('#message', 'The cat is happy. It sleeps');
+    await until(() => t.ui.find('.pill[data-done] .improve[title="Improved"]'), 'the tick on the button');
+    await watch;
+    assert.ok(opened.length > 20 && opened.every((count) => count === 0), `looked ${opened.length} times`);
+    await until(async () => !(await t.ui.count('.pill[data-done]')), 'the wand to come back');
+    await undo();
+    await working('#message', 'teh  cat is hapy . it sleeps');
+    await t.app.set({ style: 'ask' });
+  });
+
+  const undo = async () => {
+    await t.page.keyboard.down('Control');
+    await t.page.keyboard.press('z');
+    await t.page.keyboard.up('Control');
+  };
+
   const result = (text) => until(async () => (await t.ui.text('.result')) === text && (await t.ui.count('.panel .btn.main:not([disabled])')), text);
 
   test('works with no AI at all', async () => {
@@ -449,7 +478,7 @@ suite('improve', (t) => {
   const working = (id, text) => until(async () => (await t.value(id)) === text, text);
   const bubble = (pattern) => until(async () => pattern.test((await t.ui.text('.bubble')) ?? ''), `the message ${pattern}`);
 
-  test('with a choice made, one click replaces the text and shows no panel', async () => {
+  test('at once: the chosen kind, also for one website', async () => {
     const hidden = await fakeAI({ loaded: true });
     await t.app.set({ engine: 'auto', style: 'grammar' });
     await t.type('#message', 'this are my message');
@@ -460,11 +489,11 @@ suite('improve', (t) => {
     await working('#message', 'A much better text.');
     assert.ok(Date.now() - clicked < 400, `it took ${Date.now() - clicked} ms`);
     assert.equal(await t.ui.count('.panel'), 0);
-    await bubble(/Grammar fixed/);
-    assert.equal((await prompts(hidden)).length, 1, 'no other version is written');
-    await t.ui.clickText('.bubble .btn', 'Undo');
-    await working('#message', 'this are my message');
+    await until(() => t.ui.find(`${TOOLBAR} .improve[title="Grammar fixed"]`), 'the tick');
     assert.equal(await t.ui.count('.bubble'), 0);
+    assert.equal((await prompts(hidden)).length, 1, 'no other version is written');
+    await undo();
+    await working('#message', 'this are my message');
 
     // One site differs: chosen on the settings page, used at once in the open tab.
     const options = await t.app.browser.newPage();
@@ -480,8 +509,8 @@ suite('improve', (t) => {
     await until(() => t.ui.find(`${TOOLBAR} .improve[title="Improve this text: Formal"]`), 'the new label');
     await t.ui.click(`${TOOLBAR} .improve`);
     await working('#title', 'A much better text.');
-    await bubble(/Made formal/);
-    assert.equal(await t.ui.count('.panel'), 0);
+    await until(() => t.ui.find(`${TOOLBAR} .improve[title="Made formal"]`), 'the tick');
+    assert.equal(await t.ui.count('.panel, .bubble'), 0);
 
     // The popup shows it and can go back to the usual choice.
     const popup = await t.app.browser.newPage();
@@ -499,7 +528,7 @@ suite('improve', (t) => {
     await popup.close();
   });
 
-  test('replacing at once keeps links, and leaves text alone that changed', async () => {
+  test('at once: keeps links, and leaves text alone that changed', async () => {
     const hidden = await fakeAI({ loaded: true, slow: true });
     await t.app.set({ engine: 'auto', style: 'grammar' });
     await t.page.$eval('#rich', (el) => (el.innerHTML = '<p>A mch <a href="/x">bad</a> txt.</p>'));
@@ -512,6 +541,10 @@ suite('improve', (t) => {
     await working('#rich', 'A much better text.');
     assert.equal(await t.page.$eval('#rich a', (el) => el.textContent), 'better');
     await until(async () => !(await t.ui.count('.pill[data-working]')), 'the button to rest');
+    // Three words were replaced one by one. One undo brings them all back.
+    await undo();
+    await working('#rich', 'A mch bad txt.');
+    assert.equal(await t.page.$eval('#rich a', (el) => el.textContent), 'bad');
 
     await t.type('#message', 'this are my message');
     await t.ui.click(`${TOOLBAR} .improve`);
@@ -523,17 +556,25 @@ suite('improve', (t) => {
     assert.equal(await t.value('#message'), 'this are my message to you');
   });
 
-  test('replacing at once does not wait for the AI to start', async () => {
+  test('at once: does not wait for the AI to start', async () => {
     const hidden = await fakeAI();
     await t.app.set({ engine: 'auto', style: 'improve' });
     await t.type('#message', 'teh text');
     await t.ui.click(`${TOOLBAR} .improve`);
     await working('#message', 'The text');
-    await bubble(/AI is starting/);
+    assert.ok(await t.ui.count('.pill[data-working]'), 'the button shows that more is coming');
     await hidden.evaluate(() => globalThis.finishLoading());
     await working('#message', 'A much better text.');
-    await t.ui.clickText('.bubble .btn', 'Undo');
+    assert.equal(await t.ui.count('.panel, .bubble'), 0);
+    // Both steps are undone at once, and what was typed before stays.
+    await undo();
     await working('#message', 'teh text');
+    // After more typing, undo belongs to the page again.
+    await t.ui.click(`${TOOLBAR} .improve`);
+    await working('#message', 'A much better text.');
+    await t.page.keyboard.type(' ok');
+    await undo();
+    assert.match(await t.value('#message'), /^A much better text\./);
     await t.app.set({ style: 'ask' });
   });
 

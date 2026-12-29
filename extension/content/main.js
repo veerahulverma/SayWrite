@@ -8,9 +8,8 @@
   const TYPING_MS = 1000; // do not mark a word that is still being typed
   const LATE_MS = 3000; // after this, the user may be busy with something else
   const FORMATTED = 'a, b, strong, i, em, u, s, code, mark, sub, sup, font, img, span[style], [contenteditable="false"]';
-  const DONE = {
-    improve: 'Improved.', grammar: 'Grammar fixed.', shorter: 'Made shorter.', formal: 'Made formal.', friendly: 'Made friendly.',
-  };
+  const DONE = { improve: 'Improved', grammar: 'Grammar fixed', shorter: 'Made shorter', formal: 'Made formal', friendly: 'Made friendly' };
+  const DONE_MS = 2500; // how long the button shows that the text was replaced
   const POLL_MS = 400;
   const MAX_CHECK = 30_000;
   const MAX_PILLS = 80;
@@ -52,6 +51,8 @@
     let typing = Promise.resolve();
     let bubbleTimer = 0;
     let job = null; // the open Improve request
+    let replaced = null; // what Improve replaced last without asking
+    let toldBasic = false;
     let afterSpeech = null; // what to do when the last spoken words are typed
     let prepareTimer = 0;
     let prepared = ''; // the text sent ahead, or one that needs no improving
@@ -237,7 +238,14 @@
       const listening = dictation?.field === field;
       const isActive = field === active && (listening || isFocused(field) || Boolean(ui.panel));
       const hasGrammar = field === active && checked && prefs.grammar;
-      ui.setPill(field.pill, { active: isActive, listening, count: hasGrammar ? issues.length : null, choice: choice(), working: Boolean(job?.direct && job.field === field) });
+      ui.setPill(field.pill, {
+        active: isActive,
+        listening,
+        count: hasGrammar ? issues.length : null,
+        choice: choice(),
+        working: Boolean(job?.direct && job.field === field),
+        done: replaced?.field === field && performance.now() < replaced.shownUntil ? replaced.label : '',
+      });
     }
 
     function placePill(field) {
@@ -636,6 +644,7 @@
       closePanel();
       ui.hideBubble();
       clearTimeout(prepareTimer);
+      replaced = null;
       job = {
         id: crypto.randomUUID(), direct: true, field, from, source, style,
         now: source, all: field.editor.text, startedAt: performance.now(), steps: Promise.resolve(),
@@ -657,24 +666,43 @@
       if (text !== mine.now) mine.now = (await swap(field, from, mine.now, text)) ?? mine.now;
       if (job !== mine) return;
       mine.all = field.editor.text;
-      if (!done) return say('Quick fix done. The AI is starting and will do the rest.', { quiet: true });
+      if (!done) return; // a quick fix, until the AI has started
 
       job = null;
       clearTimeout(prepareTimer);
       if (field === active) prepared = improvable(field).source; // no need to improve it again
+      const label = mine.now === source ? 'Nothing to change' : DONE[style];
+      replaced = { field, from, source, now: mine.now, all: mine.all, label, shownUntil: performance.now() + DONE_MS };
+      ui.announce(label);
       layoutSoon();
-      if (mine.now === source && !warning) return say('Nothing to change.', { quiet: true, forMs: 3000 });
-      const basicOnly = engine === 'basic' && prefs.engine !== 'basic' ? 'Basic fixes only, because no AI is set up.' : '';
-      say(warning || basicOnly || DONE[style], {
-        quiet: !warning,
-        forMs: 6000,
-        action: mine.now === source ? '' : 'Undo',
-        onAction: async () => {
-          ui.hideBubble();
-          await swap(field, from, mine.now, source);
-          clearTimeout(prepareTimer);
-        },
-      });
+      // The button shows that it worked. Only a problem needs words.
+      if (warning) say(warning, { forMs: 6000 });
+      else if (engine === 'basic' && prefs.engine !== 'basic' && !toldBasic) {
+        toldBasic = true;
+        say('Only basic fixes, because no AI is set up.', {
+          quiet: true,
+          forMs: 8000,
+          action: 'Set up AI',
+          onAction: () => {
+            chrome.runtime.sendMessage({ type: 'open-options' });
+            ui.hideBubble();
+          },
+        });
+      }
+    }
+
+    /**
+     * Undo right after Improve brings back exactly the text from before the
+     * click. The page's own undo may do it word by word, or take typing along.
+     */
+    function takeBack() {
+      const last = replaced;
+      if (!last || last.now === last.source || last.field !== active || !isFocused(active)) return false;
+      if (active.editor.text !== last.all) return false;
+      replaced = null;
+      ui.hideBubble();
+      swap(last.field, last.from, last.now, last.source).then(() => clearTimeout(prepareTimer), console.error);
+      return true;
     }
 
     function improve(style) {
@@ -780,9 +808,12 @@
       if (!dictation) ui.hideBubble();
     }, { capture: true });
     on(window, 'keydown', (event) => {
-      if (event.key !== 'Escape' || !event.isTrusted || (!ui.panel && !dictation && !job?.direct)) return;
+      if (!event.isTrusted) return;
+      const undo = (event.ctrlKey || event.metaKey) && !event.shiftKey && !event.altKey && event.key?.toLowerCase() === 'z';
+      if (undo ? !takeBack() : event.key !== 'Escape' || (!ui.panel && !dictation && !job?.direct)) return;
       event.preventDefault();
       event.stopImmediatePropagation();
+      if (undo) return;
       if (ui.panel) closePanel();
       else if (job?.direct) {
         cancelImprove();

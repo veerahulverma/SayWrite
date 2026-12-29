@@ -15,7 +15,7 @@
     grammar: true,
     dialect: 'auto',
     engine: 'auto', // auto | chrome | gemini | basic
-    style: 'ask', // what the Improve button does: 'ask' shows the choices, the rest replace the text at once
+    style: 'improve', // what the Improve button does: 'ask' opens a pop-up, the rest replace the text at once
     siteStyles: {}, // the same for one site: { 'example.com': 'formal' }
     prepare: true, // let Chrome's own AI work ahead while the user types
     geminiModel: 'gemini-3.5-flash-lite',
@@ -24,7 +24,7 @@
   const STYLES = {
     improve: 'Improve', grammar: 'Fix grammar', shorter: 'Shorter', formal: 'Formal', friendly: 'Friendly',
   };
-  const CHOICES = { ...STYLES, ask: 'Show me the choices' };
+  const CHOICES = { ...STYLES, ask: 'Open a pop-up with choices' };
 
   const FULL_TAGS = { en: 'en-US', hi: 'hi-IN', es: 'es-ES', fr: 'fr-FR', de: 'de-DE', pt: 'pt-BR' };
 

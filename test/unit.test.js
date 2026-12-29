@@ -58,7 +58,7 @@ test('each site can have its own Improve style', () => {
   assert.equal(settings.styleFor(prefs, 'mail.google.com'), 'friendly');
   assert.equal(settings.styleFor(prefs, 'notgoogle.com'), 'grammar');
   assert.equal(settings.styleFor(prefs, 'old.com'), 'grammar');
-  assert.equal(settings.styleFor({ style: 'poem', siteStyles: {} }, 'a.com'), 'ask');
+  assert.equal(settings.styleFor({ style: 'poem', siteStyles: {} }, 'a.com'), 'improve');
   assert.equal(settings.styleFor({ style: 'formal', siteStyles: { 'a.com': 'ask' } }, 'a.com'), 'ask');
   const added = settings.withStyle({ siteStyles: { 'b.com': 'formal' } }, 'https://www.A.com/x', 'shorter');
   assert.deepEqual(added, { siteStyles: { 'a.com': 'shorter', 'b.com': 'formal' } });

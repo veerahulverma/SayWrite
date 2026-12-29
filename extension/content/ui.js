@@ -29,7 +29,7 @@
     button { font: inherit; color: inherit; border: 0; background: none; padding: 0; cursor: pointer; }
     button:focus-visible { outline: 2px solid var(--accent); outline-offset: 1px; }
     svg { width: 16px; height: 16px; display: block; fill: none; stroke: currentColor; stroke-width: 1.9;
-      stroke-linecap: round; stroke-linejoin: round; }
+      stroke-linecap: round; stroke-linejoin: round; pointer-events: none; }
 
     .pill { position: absolute; width: max-content; display: flex; gap: 1px; pointer-events: auto; background: var(--bg);
       border: 1px solid var(--line); border-radius: 13px; padding: 1px; opacity: .72; }
@@ -45,6 +45,7 @@
     @keyframes pulse { 50% { box-shadow: 0 0 0 4px color-mix(in srgb, var(--rec) 28%, transparent); } }
     .pill[data-working] .improve { color: var(--on-accent); background: var(--accent); animation: work .9s ease-in-out infinite; }
     @keyframes work { 50% { opacity: .45; } }
+    .pill[data-done] .improve { color: var(--on-accent); background: var(--accent); }
     @media (prefers-reduced-motion: reduce) { .pill :is(.mic, .improve) { animation: none !important; } }
 
     .marks { position: absolute; overflow: hidden; pointer-events: none; }
@@ -82,6 +83,7 @@
     .result { max-height: 260px; overflow-y: auto; white-space: pre-wrap; overflow-wrap: anywhere;
       background: var(--soft); border-radius: 7px; padding: 9px 11px; font-size: 14px; min-height: 40px; }
     .result span { color: var(--muted); }
+    .status { position: absolute; width: 1px; height: 1px; overflow: hidden; clip-path: inset(50%); }
   `;
 
   function h(tag, props = {}, ...children) {
@@ -109,7 +111,7 @@
     return svg;
   }
 
-  const { STYLES, CHOICES } = NS.settings;
+  const { STYLES } = NS.settings;
   const ENGINES = {
     chrome: 'Written by Chrome’s built-in AI, on this computer',
     gemini: 'Written by Gemini',
@@ -140,7 +142,8 @@
       shadow.adoptedStyleSheets = [sheet];
       this.stage = h('div'); // hidden copies of inputs, used for measuring
       this.marks = h('div', { class: 'marks' });
-      this.root = h('div', { class: 'root' }, this.stage, this.marks);
+      this.status = h('p', { class: 'status', role: 'status' }); // for screen readers
+      this.root = h('div', { class: 'root' }, this.stage, this.marks, this.status);
       shadow.append(this.root);
       this.panel = null;
       this.bubble = null;
@@ -201,7 +204,6 @@
       const issues = button('issues', 'Spelling and grammar', onIssues);
       const mic = button('mic', 'Voice typing', onMic);
       improve.addEventListener('pointerenter', onNearImprove);
-      improve.append(icon('improve'));
       mic.append(icon('mic'));
       issues.hidden = true;
       const pill = h('div', { class: 'pill' }, improve, issues, mic);
@@ -209,15 +211,17 @@
       return pill;
     }
 
-    setPill(pill, { active, listening, count, choice, working }) {
-      const key = `${active}|${listening}|${count}|${choice}|${working}`;
+    setPill(pill, { active, listening, count, choice, working, done }) {
+      const key = `${active}|${listening}|${count}|${choice}|${working}|${done}`;
       if (pill.dataset.key === key) return;
       pill.dataset.key = key;
       pill.toggleAttribute('data-active', active);
       pill.toggleAttribute('data-listening', listening);
       const improve = pill.querySelector('.improve');
       pill.toggleAttribute('data-working', working);
-      improve.title = working ? 'Improving…' : choice === 'ask' ? 'Improve this text' : `Improve this text: ${CHOICES[choice]}`;
+      pill.toggleAttribute('data-done', Boolean(done));
+      improve.replaceChildren(icon(done ? 'check' : 'improve'));
+      improve.title = working ? 'Improving…' : done || (choice in STYLES ? `Improve this text: ${STYLES[choice]}` : 'Improve this text');
       improve.setAttribute('aria-label', improve.title);
       const mic = pill.querySelector('.mic');
       mic.replaceChildren(icon(listening ? 'stop' : 'mic'));
@@ -284,6 +288,11 @@
     hideBubble() {
       this.bubble?.remove();
       this.bubble = null;
+    }
+
+    announce(text) {
+      this.status.textContent = '';
+      requestAnimationFrame(() => (this.status.textContent = text)); // the same words twice count as news
     }
 
     // -------------------------------------------------------------- panels

@@ -4,7 +4,7 @@ A free, open-source Chrome extension that works in the text boxes on the sites y
 
 - **Voice typing.** Every text box gets a mic button. Click it and speak.
 - **Spelling and grammar.** Mistakes are underlined as you type. Click one to fix it, or fix all at once.
-- **Improve.** One click rewrites your text. See the new version first, or have it replace your text at once.
+- **Improve.** One click and your text is replaced by a better version. `Ctrl+Z` brings the old one back.
 
 No account, no subscription, no ads, no analytics. See the [privacy policy](PRIVACY.md).
 
@@ -18,6 +18,9 @@ No account, no subscription, no ads, no analytics. See the [privacy policy](PRIV
 
 Chrome 138 or newer. There is nothing to build.
 
+To update, load the new version the same way. It takes the place of the old one, and your settings stay. Versions
+before 1.4.0 have to be removed first.
+
 ## Use
 
 | | Button | Keys |
@@ -26,9 +29,9 @@ Chrome 138 or newer. There is nothing to build.
 | See and fix issues | The number | `Alt+Shift+G` fixes all |
 | Improve the text, or only the part you selected | Wand | `Alt+Shift+E` |
 
-At first the wand shows you the choices and the new text. To skip that, choose **Improve**, **Fix grammar**,
-**Shorter**, **Formal** or **Friendly** in settings, for all websites or for single ones (also in the popup). Then one
-click replaces your text, with a short **Undo**. Nothing is replaced if you go on typing in the meantime.
+The wand replaces your text at once and shows a tick when it is done. In settings, choose what it does: **Improve**,
+**Fix grammar**, **Shorter**, **Formal** or **Friendly**, for all websites or for single ones (also in the popup). To
+see the new text first, choose **Open a pop-up with choices**. Nothing is replaced if you go on typing in the meantime.
 
 In English you can say "comma", "full stop", "question mark", "exclamation mark", "colon", "semicolon",
 "new line", "new paragraph", "scratch that" (removes the last phrase) and "stop dictation".
@@ -51,8 +54,8 @@ with more than 4 GB. Open the settings page to see if your computer can run it.
 
 The built-in AI works ahead: it starts loading when you open one of your sites, and rewrites your text each time
 you pause, so the better version is usually there when you click. Loading takes 20 seconds or more after starting
-Chrome. If you click before that, you get a quick fix to use in the meantime. This uses the graphics card while you
-type. To save power, turn off **Improve while I type** in settings. Text is never sent to Gemini before you click.
+Chrome. If you click before that, you get a quick fix first, and the AI version replaces it. This uses the graphics card
+while you type. To save power, turn off **Improve while I type** in settings. Text is never sent to Gemini before you click.
 
 SayWrite never attaches to password, one-time-code or payment-card boxes. A web page cannot press its buttons:
 only real clicks count. The mic turns itself off after 45 seconds of silence.
@@ -65,7 +68,7 @@ script checks your list and stops.
 - Google Docs, Sheets and Slides draw their text as a picture, so extensions cannot see a text box there.
 - Spelling and grammar checks are for English only. Voice typing supports more than 60 languages.
 - Harper is a rule-based checker. It finds most typos and common mistakes, but not everything an AI would.
-  For that, use **Improve > Fix grammar**.
+  For that, set the wand to **Fix grammar**.
 - Voice typing relies on Google's service in Chrome. Other Chromium browsers may not include it.
 
 ## Development

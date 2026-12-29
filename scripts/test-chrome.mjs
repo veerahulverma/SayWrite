@@ -1,7 +1,7 @@
-// Runs the four groups of Chrome tests side by side, each in its own Chrome.
+// Runs the Chrome tests in five groups side by side, each in its own Chrome.
 import { spawn } from 'node:child_process';
 
-const groups = ['sites', 'grammar', 'voice typing', 'improve'];
+const groups = ['sites', 'grammar', 'voice typing', 'improve at once', 'improve (?!at once)'];
 const run = (group) =>
   new Promise((resolve) => {
     const child = spawn(process.execPath, ['--test', '--test-reporter=spec', '--test-timeout=60000', `--test-name-pattern=^${group}`, 'test/chrome.test.js']);
