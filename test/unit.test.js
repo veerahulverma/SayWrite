@@ -95,6 +95,18 @@ test('speech gets the right spacing and capitals', () => {
   assert.equal(say('世界', '你好', { lang: 'cmn-Hans-CN' }), '世界');
 });
 
+test('the dots of an abbreviation do not end a sentence', () => {
+  assert.equal(say('meet me at 5 p.m. tomorrow'), 'Meet me at 5 p.m. tomorrow');
+  assert.equal(say('from 9 a.m. to noon'), 'From 9 a.m. to noon');
+  assert.equal(say('fruit, e.g. apples'), 'Fruit, e.g. apples');
+  assert.equal(say('later, i.e. tomorrow'), 'Later, i.e. tomorrow');
+  assert.equal(say('cats vs. dogs'), 'Cats vs. dogs');
+  assert.equal(say('it ended at 5 p.m. We left'), 'It ended at 5 p.m. We left');
+  assert.equal(say('i saw the program. it was good'), 'I saw the program. It was good');
+  assert.equal(say('really? yes! good. ok'), 'Really? Yes! Good. Ok');
+  assert.equal(say('at 5 p.m. new line see you'), 'At 5 p.m.\nSee you');
+});
+
 test('spoken punctuation becomes marks', () => {
   assert.equal(say('hello comma world full stop'), 'Hello, world.');
   assert.equal(say('are you there question mark'), 'Are you there?');
