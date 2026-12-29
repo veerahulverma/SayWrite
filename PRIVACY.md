@@ -43,4 +43,4 @@ including the Limited Use requirements.
 ## Changes and questions
 
 Changes to this policy are published on this page, and its history is public. For questions, open an issue at
-<https://github.com/veerahulverma/saywrite/issues>.
+<https://github.com/veerahulverma/SayWrite/issues>.
