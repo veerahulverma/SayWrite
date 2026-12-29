@@ -30,6 +30,9 @@
     return text.replace(/[ \t]*\n[ \t]*/g, '\n');
   }
 
+  // A new sentence starts after . ! ? or a line break, but not after the dots of "5 p.m." or "e.g."
+  const SENTENCE_START = /((?<!\b(?:[AaPp]\.[Mm]|[Ee]\.g|[Ii]\.e|vs)\.)(?<=[.!?])\s+|\n)(\p{Ll})/gu;
+
   const capitalizeAt = (text, index) =>
     text.slice(0, index) + text.charAt(index).toLocaleUpperCase() + text.slice(index + 1);
 
@@ -60,7 +63,7 @@
 
     if (sentences) {
       if (english) text = text.replace(/(^|\s)i(?=$|\s|')/g, '$1I');
-      text = text.replace(/([.!?]\s+|\n)(\p{Ll})/gu, (_, gap, letter) => gap + letter.toLocaleUpperCase());
+      text = text.replace(SENTENCE_START, (_, gap, letter) => gap + letter.toLocaleUpperCase());
       if (/(^|[.!?]["')\]]?\s*|\n\s*)$/.test(before) && !/^\s*[.,!?;:]/.test(text)) {
         const first = text.search(/\S/);
         // "iPhone" and web addresses keep their own spelling.
